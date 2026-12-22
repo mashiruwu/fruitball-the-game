@@ -8,7 +8,7 @@ import SwiftUI
 import UserMessagingPlatform
 
 @MainActor
-final class AdMobManager: NSObject, ObservableObject {
+final class AdMobManager: NSObject, ObservableObject, FullScreenContentDelegate {
     static let shared = AdMobManager()
 
     @Published private(set) var rewardedAdIsReady = false
@@ -110,6 +110,10 @@ final class AdMobManager: NSObject, ObservableObject {
         loadInterstitial()
     }
 
+    /// Plays the rewarded ad and calls `onReward` once the person has earned it.
+    /// A used ad can't be shown again, so it's dropped as soon as it's presented; a new one
+    /// loads when it closes, whether or not the reward was earned.
+
     func showRewardedContinue(onReward: @escaping () -> Void) {
         guard canLoadAds else { return }
         guard let rootViewController, let rewardedAd else {
@@ -117,11 +121,25 @@ final class AdMobManager: NSObject, ObservableObject {
             return
         }
 
-        rewardedAd.present(from: rootViewController) { [weak self] in
-            onReward()
-            self?.rewardedAd = nil
-            self?.rewardedAdIsReady = false
-            self?.loadRewarded()
+        self.rewardedAd = nil
+        rewardedAdIsReady = false
+        rewardedAd.present(from: rootViewController) {
+            Task { @MainActor in onReward() }
+        }
+    }
+
+    // MARK: FullScreenContentDelegate
+
+    nonisolated func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        Task { @MainActor in
+            if ad is RewardedAd { self.loadRewarded() }
+        }
+    }
+
+    nonisolated func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        print("Ad failed to present: \(error.localizedDescription)")
+        Task { @MainActor in
+            if ad is RewardedAd { self.loadRewarded() } else { self.loadInterstitial() }
         }
     }
 
@@ -139,6 +157,7 @@ final class AdMobManager: NSObject, ObservableObject {
                 }
 
                 print("Interstitial ad loaded")
+                ad?.fullScreenContentDelegate = self
                 self?.interstitialAd = ad
             }
         }
@@ -158,8 +177,9 @@ final class AdMobManager: NSObject, ObservableObject {
                     return
                 }
 
+                ad?.fullScreenContentDelegate = self
                 self?.rewardedAd = ad
-                self?.rewardedAdIsReady = true
+                self?.rewardedAdIsReady = ad != nil
             }
         }
     }
