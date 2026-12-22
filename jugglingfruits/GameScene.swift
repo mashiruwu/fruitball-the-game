@@ -868,6 +868,12 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         resetForReady(keepScore: false)
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-slowmo") { speed = 0.15; physicsWorld.speed = 0.15 }
+        switch ScreenshotMode.scene {
+        case "gameplay": stageGameplayShot(score: 74, perfect: true)
+        case "fruit": stageGameplayShot(score: 80, perfect: false)
+        case "gameover": stageGameOverShot()
+        default: break
+        }
         #endif
     }
 
@@ -892,10 +898,11 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         for i in 0..<24 {
             let cloud = SKSpriteNode(texture: SKTexture(image: BackgroundArt.cloud()))
-            cloud.position = CGPoint(x: -roam + CGFloat(i) * size.width * 0.5, y: size.height * (0.46 + CGFloat(i % 2) * 0.08))
+            // Kept below the score and at a modest size, so the white digits never sit on white.
+            cloud.position = CGPoint(x: -roam + CGFloat(i) * size.width * 0.5, y: size.height * (0.44 + CGFloat(i % 2) * 0.07))
             cloud.zPosition = -9
             cloud.alpha = 0.95
-            cloud.setScale(0.8 + CGFloat(i) * 0.15)
+            cloud.setScale(0.8 + CGFloat(i % 4) * 0.2)
             world.addChild(cloud)
             clouds.append(cloud)
         }
@@ -1033,6 +1040,9 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
     private func kick() {
         lastTapTime = now
+        #if DEBUG
+        guard !frozen else { return }
+        #endif
         body?.react()
         leg?.kick(at: now)
     }
@@ -1109,7 +1119,10 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         guard swinging, now - lastKickTime > 0.2 else {
             body.velocity = v
-            if j > 8 { UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.5) }
+            if j > 8 {
+                UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.5)
+                SFX.shared.play(.kick, volume: 0.35)
+            }
             return
         }
         lastKickTime = now
@@ -1129,6 +1142,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         model.score += perfect ? 2 : 1
         model.coinsThisRun += 1
         if perfect { popText(String(localized: "PERFECT!"), color: JFColor.perfect, at: center) }
+        SFX.shared.play(perfect ? .perfect : .kick, volume: perfect ? 1 : Float(0.6 + min(0.4, legSpeed / 2000)))
         juice(at: p, color: kind.juice, count: perfect ? 10 : 5)
         UIImpactFeedbackGenerator(style: perfect ? .medium : .light).impactOccurred()
 
@@ -1140,6 +1154,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         if next != kind {
             applyFruit(next, keepMotion: true)
             popText(next.name, color: .white, at: CGPoint(x: size.width / 2, y: size.height * 0.55), big: true)
+            SFX.shared.play(.fruitChange)
         }
         #if DEBUG
         if Self.logKicks { print(String(format: "KICK score=%d perfect=%d v=(%.0f,%.0f)", model.score, perfect ? 1 : 0, v.dx, v.dy)) }
@@ -1176,6 +1191,9 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         if let last = lastRealTime, !isPaused { now += min(currentTime - last, 0.1) * Double(speed) }
         lastRealTime = currentTime
         guard !isPaused else { return }
+        #if DEBUG
+        guard !frozen else { return }
+        #endif
         if let leg {
             stepUnderFruit()
             leg.update(time: now)
@@ -1256,6 +1274,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         fruitNode.run(.group([.scaleX(to: 1.35, duration: 0.12), .scaleY(to: 0.55, duration: 0.12)]))
         juice(at: fruitNode.position, color: model.fruit.juice, count: 16)
         UINotificationFeedbackGenerator().notificationOccurred(.error)
+        SFX.shared.play(.splat)
         run(.wait(forDuration: 0.7)) { [weak self] in self?.model.finishRun() }
     }
 
@@ -1308,6 +1327,56 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     private static let logKicks = ProcessInfo.processInfo.arguments.contains("-logKicks") || autoplay
 
     private var autoLead: Double = 0.08
+
+    /// Screenshot mode: the frame stops changing once a scene is staged.
+    private var frozen = false
+
+    /// Mid-kick at a high score: the boot just struck the fruit square, juice flies, and either
+    /// PERFECT! pops or the new fruit's name is announced.
+    private func stageGameplayShot(score: Int, perfect: Bool) {
+        guard let leg, let body else { return }
+        model.score = score
+        model.coinsThisRun = score - 4
+        applyFruit(FruitKind.forScore(model.score), keepMotion: false)
+        fruitNode.removeAllActions()
+        fruitNode.physicsBody?.affectedByGravity = false
+        fruitNode.physicsBody?.velocity = .zero
+        physicsWorld.speed = 0
+        model.phase = .playing
+        leg.kick(at: now)
+        body.react()
+        for i in 1...7 {
+            let t = now + Double(i) / 60
+            leg.update(time: t)
+            body.update(dt: 1.0 / 60, fruit: fruitNode.position, stepSpeed: 0)
+        }
+        let (heel, toe) = leg.axis(of: leg.foot)
+        let strike = CGPoint(x: (heel.x + toe.x) / 2, y: max(heel.y, toe.y) + 8)
+        fruitNode.position = CGPoint(x: strike.x + 4, y: strike.y + model.fruit.size * 0.5 + 44)
+        fruitNode.zRotation = -0.25
+        for _ in 0..<6 { body.update(dt: 1.0 / 60, fruit: fruitNode.position, stepSpeed: 0) }
+        frozen = true
+        if perfect {
+            popText(String(localized: "PERFECT!"), color: JFColor.perfect, at: CGPoint(x: fruitNode.position.x, y: fruitNode.position.y + 30))
+        } else {
+            popText(model.fruit.name, color: .white, at: CGPoint(x: size.width / 2, y: size.height * 0.55), big: true)
+        }
+        juice(at: strike, color: model.fruit.juice, count: 12)
+        // Let the pop scale up and the juice fly a moment, then stop every action.
+        run(.wait(forDuration: 0.22)) { [weak self] in self?.speed = 0 }
+    }
+
+    /// The fruit just splatted on a new best score.
+    private func stageGameOverShot() {
+        model.score = 128
+        model.coinsThisRun = 120
+        applyFruit(FruitKind.forScore(model.score), keepMotion: false)
+        fruitNode.removeAllActions()
+        fruitNode.position = CGPoint(x: zoneX + 40, y: groundY + 10)
+        model.phase = .playing
+        splat()
+        frozen = true
+    }
 
     private func runAutoplay() {
         guard Self.autoplay else { return }

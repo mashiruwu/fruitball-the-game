@@ -27,6 +27,25 @@ struct GameOverView: View {
         ZStack {
             JF.ink.opacity(0.35).ignoresSafeArea()
 
+            GeometryReader { geo in
+                ScrollView(showsIndicators: false) {
+                    card
+                        .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                }
+            }
+        }
+        .onAppear {
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.6).delay(0.05)) { appeared = true }
+            if model.coinsThisRun > 0 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { SFX.shared.play(.coin, volume: 0.7) }
+            }
+            if model.usedContinue || !adMobManager.rewardedAdIsReady {
+                adMobManager.showInterstitialAfterGameOverIfNeeded()
+            }
+        }
+    }
+
+    private var card: some View {
             VStack(spacing: 16) {
                 ZStack {
                     Image(uiImage: model.fruit.image(size: 84))
@@ -35,6 +54,8 @@ struct GameOverView: View {
                     if model.isNewBest {
                         Text("NEW BEST!")
                             .font(.system(size: 15, weight: .black, design: .rounded))
+                            .lineLimit(1)
+                            .fixedSize()
                             .foregroundStyle(JF.ink)
                             .padding(.horizontal, 12).padding(.vertical, 6)
                             .background(JF.coin, in: Capsule())
@@ -44,10 +65,14 @@ struct GameOverView: View {
                     }
                 }
                 .frame(height: 96)
+                .accessibilityHidden(true)
 
                 Text(model.isNewBest ? "What a run!" : "Splat!")
-                    .font(.system(size: 30, weight: .black, design: .rounded))
+                    .jfFont(30, .black, relativeTo: .largeTitle)
                     .foregroundStyle(JF.ink)
+                    .multilineTextAlignment(.center)
+                    .accessibilityLabel(model.isNewBest ? Text("What a run! New best!") : Text("Splat!"))
+                    .accessibilityAddTraits(.isHeader)
 
                 HStack(spacing: 12) {
                     stat(title: "Score", value: model.score, tint: JF.brand)
@@ -57,12 +82,15 @@ struct GameOverView: View {
                 HStack(spacing: 6) {
                     CoinIcon(size: 20)
                     Text("+\(model.coinsThisRun) coins")
-                        .font(.system(size: 17, weight: .heavy, design: .rounded))
+                        .jfFont(17, .heavy)
                         .foregroundStyle(JF.ink)
                     Text("· \(store.coins) total")
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .jfFont(15, .semibold)
                         .foregroundStyle(JF.ink.opacity(0.55))
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityElement(children: .combine)
 
                 if let next = nextPlayer {
                     Button(action: onPlayers) {
@@ -72,20 +100,29 @@ struct GameOverView: View {
                                 .background(JF.sky.opacity(0.35), in: Circle())
                                 .clipShape(Circle())
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(next.name)
-                                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                                Text(verbatim: next.name)
+                                    .jfFont(15, .heavy)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                     .foregroundStyle(JF.ink)
                                 ProgressView(value: Double(min(store.coins, next.price)), total: Double(max(next.price, 1)))
                                     .tint(JF.coin)
                             }
                             Text(store.coins >= next.price ? "Unlock!" : "\(next.price - store.coins) to go")
-                                .font(.system(size: 13, weight: .heavy, design: .rounded))
+                                .jfFont(13, .heavy)
+                                .lineLimit(1)
+                                .fixedSize()
                                 .foregroundStyle(store.coins >= next.price ? JF.grass : JF.ink.opacity(0.55))
                         }
                         .padding(10)
                         .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(store.coins >= next.price
+                        ? Text("Unlock \(next.name) now")
+                        : Text("Next player: \(next.name), \(next.price - store.coins) coins to go"))
+                    .accessibilityAddTraits(.isButton)
                 }
 
                 VStack(spacing: 10) {
@@ -111,7 +148,7 @@ struct GameOverView: View {
                         GameService.shared.showLeaderboard()
                     } label: {
                         Label("Leaderboard", systemImage: "list.number")
-                            .font(.system(size: 15, weight: .heavy, design: .rounded))
+                            .jfFont(15, .heavy)
                             .foregroundStyle(JF.ink.opacity(0.6))
                             .frame(minHeight: 44)
                     }
@@ -122,27 +159,25 @@ struct GameOverView: View {
             .background(JF.cream, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
             .jfShadow()
             .padding(.horizontal, 22)
-        }
-        .onAppear {
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.6).delay(0.05)) { appeared = true }
-            if model.usedContinue || !adMobManager.rewardedAdIsReady {
-                adMobManager.showInterstitialAfterGameOverIfNeeded()
-            }
-        }
+            .padding(.vertical, 12)
     }
 
     private func stat(title: LocalizedStringKey, value: Int, tint: Color) -> some View {
         VStack(spacing: 0) {
-            Text("\(value)")
+            Text(verbatim: "\(value)")
                 .font(.system(size: 40, weight: .black, design: .rounded))
                 .foregroundStyle(tint)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
             Text(title)
-                .font(.system(size: 13, weight: .heavy, design: .rounded))
+                .jfFont(13, .heavy)
                 .textCase(.uppercase)
                 .foregroundStyle(JF.ink.opacity(0.55))
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
         .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title) + Text(verbatim: ": \(value)"))
     }
 }

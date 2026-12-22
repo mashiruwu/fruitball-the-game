@@ -21,6 +21,63 @@ enum JF {
 
 extension View {
     func jfShadow() -> some View { shadow(color: JF.ink.opacity(0.18), radius: 14, x: 0, y: 8) }
+
+    /// Rounded system font that follows Dynamic Type, capped so game screens keep their shape.
+    func jfFont(_ size: CGFloat, _ weight: Font.Weight, relativeTo style: Font.TextStyle = .body) -> some View {
+        modifier(JFFont(size: size, weight: weight, style: style))
+    }
+
+    /// A solid ink outline plus a drop shadow, so white text reads over clouds and the sun.
+    func jfOutline(width: CGFloat = 2.5, drop: CGFloat = 5) -> some View {
+        let ink = JF.ink
+        return self
+            .shadow(color: ink, radius: 0, x: width, y: 0)
+            .shadow(color: ink, radius: 0, x: -width, y: 0)
+            .shadow(color: ink, radius: 0, x: 0, y: width)
+            .shadow(color: ink, radius: 0, x: 0, y: -width)
+            .shadow(color: ink.opacity(0.35), radius: 0, x: 0, y: drop)
+    }
+}
+
+struct JFFont: ViewModifier {
+    @ScaledMetric private var scaled: CGFloat
+    private let size: CGFloat
+    private let weight: Font.Weight
+
+    init(size: CGFloat, weight: Font.Weight, style: Font.TextStyle) {
+        self.size = size
+        self.weight = weight
+        _scaled = ScaledMetric(wrappedValue: size, relativeTo: style)
+    }
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: min(scaled, size * 1.5), weight: weight, design: .rounded))
+    }
+}
+
+/// Speaker button that mutes or unmutes every sound; the choice is kept between launches.
+struct SoundToggle: View {
+    @ObservedObject private var sound = SFX.shared
+    var size: CGFloat = 40
+
+    var body: some View {
+        Button {
+            sound.isMuted.toggle()
+            SFX.shared.play(.tap)
+        } label: {
+            Image(systemName: sound.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                .font(.system(size: size * 0.42, weight: .black))
+                .foregroundStyle(JF.ink)
+                .frame(width: size, height: size)
+                .background(.white, in: Circle())
+                .jfShadow()
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Sound"))
+        .accessibilityValue(Text(sound.isMuted ? "Off" : "On"))
+    }
 }
 
 /// Big rounded button with a darker "lip" underneath, like a game button.
@@ -31,7 +88,10 @@ struct JFButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: height > 52 ? 21 : 17, weight: .black, design: .rounded))
+            .jfFont(height > 52 ? 21 : 17, .black, relativeTo: .headline)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, 10)
             .foregroundStyle(textColor)
             .frame(maxWidth: .infinity, minHeight: height)
             .background(
@@ -43,6 +103,9 @@ struct JFButtonStyle: ButtonStyle {
             .offset(y: configuration.isPressed ? 4 : 0)
             .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
             .contentShape(Rectangle())
+            .onChange(of: configuration.isPressed) { pressed in
+                if pressed { SFX.shared.play(.tap) }
+            }
     }
 }
 
@@ -52,7 +115,7 @@ struct CoinIcon: View {
         ZStack {
             Circle().fill(JF.coin)
             Circle().stroke(Color(jf: UIColor(hex: 0xE0A100)), lineWidth: size * 0.12).padding(size * 0.12)
-            Text("$").font(.system(size: size * 0.55, weight: .black, design: .rounded)).foregroundStyle(Color(jf: UIColor(hex: 0xB07A00)))
+            Text(verbatim: "$").font(.system(size: size * 0.55, weight: .black, design: .rounded)).foregroundStyle(Color(jf: UIColor(hex: 0xB07A00)))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
@@ -69,11 +132,11 @@ struct JFChip: View {
         HStack(spacing: 6) {
             if coin { CoinIcon(size: 20) }
             if let icon { Image(systemName: icon).foregroundStyle(tint) }
-            Text(text)
+            Text(verbatim: text)
                 .foregroundStyle(JF.ink)
                 .contentTransition(.numericText())
         }
-        .font(.system(size: 17, weight: .black, design: .rounded))
+        .jfFont(17, .black)
         .padding(.horizontal, 14)
         .frame(height: 40)
         .background(.white, in: Capsule())
@@ -113,10 +176,15 @@ struct StartViewNew: View {
             FieldBackground()
 
             VStack(spacing: 0) {
-                HStack {
+                HStack(spacing: 10) {
                     JFChip(icon: "trophy.fill", text: "\(best)", tint: JF.coin)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text("Best score: \(best)"))
                     Spacer()
+                    SoundToggle()
                     JFChip(coin: true, text: "\(store.coins)")
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text("\(store.coins) coins"))
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
@@ -134,10 +202,10 @@ struct StartViewNew: View {
                             .scaledToFit()
                             .frame(height: 190)
                         HStack(spacing: 6) {
-                            Text(store.selected.name)
+                            Text(verbatim: store.selected.name)
                             Image(systemName: "chevron.right").font(.system(size: 13, weight: .black))
                         }
-                        .font(.system(size: 17, weight: .black, design: .rounded))
+                        .jfFont(17, .black)
                         .foregroundStyle(JF.ink)
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .background(.white, in: Capsule())
@@ -145,7 +213,7 @@ struct StartViewNew: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Player: \(store.selected.name). Change player")
+                .accessibilityLabel(Text("Player: \(store.selected.name). Change player"))
 
                 Spacer(minLength: 16)
 
@@ -180,8 +248,16 @@ struct StartViewNew: View {
             best = UserDefaults.standard.integer(forKey: "highscore")
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-autoplay") { playing = true }
+            switch ScreenshotMode.scene {
+            case "gameplay", "fruit", "gameover": playing = true
+            case "players": showPlayers = true
+            default: break
+            }
             #endif
-            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { bounce = true }
+            if !ScreenshotMode.isOn {
+                withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { bounce = true }
+            }
+            guard !ScreenshotMode.isOn else { return }
             gameService.authenticate { error in
                 if let error { print("Game Center: \(error)") }
             }
@@ -198,16 +274,16 @@ struct StartViewNew: View {
                 }
             }
             .padding(.bottom, 14)
-            Text("JUGGLING")
+            Text(verbatim: "JUGGLING")
                 .font(.system(size: 46, weight: .black, design: .rounded))
-            Text("FRUITS")
+            Text(verbatim: "FRUITS")
                 .font(.system(size: 62, weight: .black, design: .rounded))
                 .foregroundStyle(JF.brand)
         }
         .foregroundStyle(.white)
         .shadow(color: JF.ink.opacity(0.35), radius: 0, x: 0, y: 5)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Juggling Fruits")
+        .accessibilityLabel(Text(verbatim: "Juggling Fruits"))
     }
 }
 
@@ -226,7 +302,7 @@ struct PlayersView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Every kick earns a coin. Spend them on new players.")
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .jfFont(15, .semibold)
                         .foregroundStyle(JF.ink.opacity(0.6))
 
                     LazyVGrid(columns: columns, spacing: 14) {
@@ -236,7 +312,7 @@ struct PlayersView: View {
                     }
 
                     Text("Parody players, made for fun. Not affiliated with any real player, club or league.")
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .jfFont(12, .medium, relativeTo: .footnote)
                         .foregroundStyle(JF.ink.opacity(0.45))
                         .padding(.top, 6)
                 }
@@ -250,19 +326,22 @@ struct PlayersView: View {
                     Button { dismiss() } label: {
                         Image(systemName: "xmark").font(.system(size: 14, weight: .black)).foregroundStyle(JF.ink)
                     }
-                    .accessibilityLabel("Close")
+                    .accessibilityLabel(Text("Close"))
                 }
                 ToolbarItem(placement: .primaryAction) {
                     HStack(spacing: 6) {
                         CoinIcon(size: 18)
-                        Text("\(store.coins)").font(.system(size: 16, weight: .black, design: .rounded)).foregroundStyle(JF.ink)
+                        Text(verbatim: "\(store.coins)").font(.system(size: 16, weight: .black, design: .rounded)).foregroundStyle(JF.ink)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("\(store.coins) coins"))
                 }
             }
             .overlay(alignment: .bottom) {
                 if let message {
-                    Text(message)
-                        .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    Text(verbatim: message)
+                        .jfFont(15, .heavy)
+                        .multilineTextAlignment(.center)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16).padding(.vertical, 10)
                         .background(JF.ink, in: Capsule())
@@ -278,12 +357,19 @@ struct PlayersView: View {
         let selected = store.selectedID == skin.id
         let affordable = store.coins >= skin.price
         return Button {
+            let wasOwned = owned
             if store.buyOrSelect(skin) {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                if wasOwned {
+                    SFX.shared.play(.tap)
+                } else {
+                    SFX.shared.play(.coin)
+                    show(String(localized: "\(skin.name) unlocked!"))
+                }
             } else {
                 UINotificationFeedbackGenerator().notificationOccurred(.warning)
                 withAnimation(.default) { shakeID = skin.id }
-                show("\(skin.price - store.coins) more coins for \(skin.name)")
+                show(String(localized: "\(skin.price - store.coins) more coins for \(skin.name)"))
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { shakeID = nil }
             }
         } label: {
@@ -302,8 +388,8 @@ struct PlayersView: View {
                                 .background(JF.ink.opacity(0.7), in: Circle())
                         }
                     }
-                Text(skin.name)
-                    .font(.system(size: 15, weight: .black, design: .rounded))
+                Text(verbatim: skin.name)
+                    .jfFont(15, .black)
                     .foregroundStyle(JF.ink)
                     .lineLimit(1).minimumScaleFactor(0.75)
                 Group {
@@ -315,12 +401,14 @@ struct PlayersView: View {
                     } else {
                         HStack(spacing: 4) {
                             CoinIcon(size: 16)
-                            Text("\(skin.price)").foregroundStyle(affordable ? JF.ink : JF.ink.opacity(0.45))
+                            Text(verbatim: "\(skin.price)").foregroundStyle(affordable ? JF.ink : JF.ink.opacity(0.45))
                         }
                     }
                 }
-                .font(.system(size: 14, weight: .heavy, design: .rounded))
-                .frame(height: 22)
+                .jfFont(14, .heavy)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(minHeight: 22)
             }
             .padding(12)
             .frame(maxWidth: .infinity)
@@ -336,7 +424,10 @@ struct PlayersView: View {
             .animation(shakeID == skin.id ? .default.repeatCount(3, autoreverses: true).speed(4) : .default, value: shakeID)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(owned ? "\(skin.name), \(selected ? "playing" : "owned")" : "\(skin.name), \(skin.price) coins")
+        .accessibilityLabel(owned
+            ? (selected ? Text("\(skin.name), playing") : Text("\(skin.name), owned"))
+            : Text("\(skin.name), \(skin.price) coins"))
+        .accessibilityHint(owned ? Text("Double-tap to play with this player") : Text("Double-tap to buy"))
     }
 
     private func show(_ text: String) {

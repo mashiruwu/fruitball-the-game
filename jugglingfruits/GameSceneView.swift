@@ -75,17 +75,19 @@ struct GameSceneView: View {
                         .jfShadow()
                 }
                 .opacity(model.phase == .playing ? 1 : 0)
-                .accessibilityLabel("Pause")
+.accessibilityLabel(Text("Pause"))
                 Spacer()
                 JFChip(icon: "trophy.fill", text: "\(max(model.best, model.score))", tint: JF.coin)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Best score: \(max(model.best, model.score))"))
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
 
-            Text("\(model.score)")
+            Text(verbatim: "\(model.score)")
                 .font(.system(size: 96, weight: .black, design: .rounded))
                 .foregroundStyle(.white)
-                .shadow(color: JF.ink.opacity(0.35), radius: 0, x: 0, y: 5)
+                .jfOutline(width: 3, drop: 6)
                 .scaleEffect(scorePop ? 1.18 : 1)
                 .contentTransition(.numericText())
                 .opacity(model.phase == .over ? 0 : 1)
@@ -95,7 +97,7 @@ struct GameSceneView: View {
                         withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { scorePop = false }
                     }
                 }
-                .accessibilityLabel("Score \(model.score)")
+                .accessibilityLabel(Text("Score: \(model.score)"))
 
             Spacer()
 
@@ -104,10 +106,12 @@ struct GameSceneView: View {
                     Image(systemName: "hand.tap.fill")
                         .font(.system(size: 30, weight: .bold))
                     Text(model.score == 0 ? "Tap anywhere to kick!" : "Tap to keep going!")
-                        .font(.system(size: 20, weight: .black, design: .rounded))
+                        .jfFont(20, .black)
+                        .multilineTextAlignment(.center)
                 }
                 .foregroundStyle(.white)
-                .shadow(color: JF.ink.opacity(0.4), radius: 0, x: 0, y: 3)
+                .jfOutline(width: 2, drop: 3)
+                .padding(.horizontal, 24)
                 .padding(.bottom, 60)
                 .allowsHitTesting(false)
             }
@@ -118,18 +122,27 @@ struct GameSceneView: View {
 private struct PauseOverlay: View {
     let onResume: () -> Void
     let onHome: () -> Void
+    @ObservedObject private var sound = SFX.shared
 
     var body: some View {
         ZStack {
             JF.ink.opacity(0.45).ignoresSafeArea()
             VStack(spacing: 14) {
                 Text("Paused")
-                    .font(.system(size: 34, weight: .black, design: .rounded))
+                    .jfFont(34, .black, relativeTo: .largeTitle)
                     .foregroundStyle(JF.ink)
-                Button("Resume", action: onResume)
+                    .accessibilityAddTraits(.isHeader)
+                Button(action: onResume) { Label("Resume", systemImage: "play.fill") }
                     .buttonStyle(JFButtonStyle(color: JF.brand))
-                Button("Home", action: onHome)
+                Button(action: onHome) { Label("Home", systemImage: "house.fill") }
                     .buttonStyle(JFButtonStyle(color: .white, textColor: JF.ink))
+                Button { sound.isMuted.toggle() } label: {
+                    Label(sound.isMuted ? "Sound off" : "Sound on",
+                          systemImage: sound.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                }
+                .buttonStyle(JFButtonStyle(color: .white, textColor: JF.ink, height: 48))
+                .accessibilityLabel(Text("Sound"))
+                .accessibilityValue(Text(sound.isMuted ? "Off" : "On"))
             }
             .padding(24)
             .frame(maxWidth: 320)
