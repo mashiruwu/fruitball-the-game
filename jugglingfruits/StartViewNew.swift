@@ -82,15 +82,24 @@ struct SoundToggle: View {
 
 /// Big rounded button with a darker "lip" underneath, like a game button.
 struct JFButtonStyle: ButtonStyle {
+    @Environment(\.dynamicTypeSize) private var typeSize
     var color: Color
     var textColor: Color = .white
     var height: CGFloat = 58
 
+    init(color: Color, textColor: Color = .white, height: CGFloat = 58) {
+        self.color = color
+        self.textColor = textColor
+        self.height = height
+    }
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .jfFont(height > 52 ? 21 : 17, .black, relativeTo: .headline)
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+            .multilineTextAlignment(.center)
             .minimumScaleFactor(0.7)
+            .padding(.vertical, typeSize.isAccessibilitySize ? 6 : 0)
             .padding(.horizontal, 10)
             .foregroundStyle(textColor)
             .frame(maxWidth: .infinity, minHeight: height)
@@ -170,6 +179,7 @@ struct StartViewNew: View {
     @State private var showPlayers = false
     @State private var bounce = false
     @State private var best = UserDefaults.standard.integer(forKey: "highscore")
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ZStack {
@@ -223,7 +233,7 @@ struct StartViewNew: View {
                     }
                     .buttonStyle(JFButtonStyle(color: JF.brand, height: 64))
 
-                    HStack(spacing: 12) {
+                    (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))) {
                         Button { showPlayers = true } label: { Label("Players", systemImage: "tshirt.fill") }
                             .buttonStyle(JFButtonStyle(color: .white, textColor: JF.ink, height: 52))
                         Button { gameService.showLeaderboard() } label: { Label("Ranking", systemImage: "trophy.fill") }
@@ -249,8 +259,8 @@ struct StartViewNew: View {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-autoplay") { playing = true }
             switch ScreenshotMode.scene {
-            case "gameplay", "fruit", "gameover": playing = true
-            case "players": showPlayers = true
+            case "gameplay", "fruit", "gameover", "pause", "ready": playing = true
+            case "players", "toast": showPlayers = true
             default: break
             }
             #endif
@@ -337,6 +347,14 @@ struct PlayersView: View {
                     .accessibilityLabel(Text("\(store.coins) coins"))
                 }
             }
+            #if DEBUG
+            .onAppear {
+                // QA scene: the "not enough coins" message for the priciest player.
+                if ScreenshotMode.scene == "toast", let last = PlayerSkin.roster.last {
+                    message = String(localized: "\(last.price - store.coins) more coins for \(last.name)")
+                }
+            }
+            #endif
             .overlay(alignment: .bottom) {
                 if let message {
                     Text(verbatim: message)
@@ -427,7 +445,7 @@ struct PlayersView: View {
         .accessibilityLabel(owned
             ? (selected ? Text("\(skin.name), playing") : Text("\(skin.name), owned"))
             : Text("\(skin.name), \(skin.price) coins"))
-        .accessibilityHint(owned ? Text("Double-tap to play with this player") : Text("Double-tap to buy"))
+        .accessibilityHint(owned ? Text("Plays with this player") : Text("Buys this player"))
     }
 
     private func show(_ text: String) {

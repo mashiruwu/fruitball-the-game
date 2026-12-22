@@ -22,12 +22,16 @@ struct GameSceneView: View {
             if let scene {
                 SpriteView(scene: scene, options: [.ignoresSiblingOrder])
                     .ignoresSafeArea()
+                    .accessibilityLabel(Text("Game"))
+                    .accessibilityHint(Text("Tap anywhere to kick"))
+                    .accessibilityAddTraits(.allowsDirectInteraction)
             }
 
             hud
 
             if model.isPaused {
                 PauseOverlay(onResume: { scene?.setPaused(false) }, onHome: onHome)
+                    .accessibilityAddTraits(.isModal)
                     .transition(.opacity)
             }
 
@@ -38,6 +42,7 @@ struct GameSceneView: View {
                              onPlayers: { showPlayers = true },
                              onHome: onHome)
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .accessibilityAddTraits(.isModal)
             }
         }
         .animation(.easeOut(duration: 0.2), value: model.phase)
@@ -75,6 +80,8 @@ struct GameSceneView: View {
                         .jfShadow()
                 }
                 .opacity(model.phase == .playing ? 1 : 0)
+                .allowsHitTesting(model.phase == .playing)
+                .accessibilityHidden(model.phase != .playing)
 .accessibilityLabel(Text("Pause"))
                 Spacer()
                 JFChip(icon: "trophy.fill", text: "\(max(model.best, model.score))", tint: JF.coin)

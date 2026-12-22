@@ -18,6 +18,12 @@ struct GameOverView: View {
     @ObservedObject private var adMobManager = AdMobManager.shared
     @ObservedObject private var store = SkinStore.shared
     @State private var appeared = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Side by side normally; stacked at accessibility text sizes so labels don't truncate.
+    private var buttonRow: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+    }
 
     private var nextPlayer: PlayerSkin? {
         PlayerSkin.roster.first { !store.owned.contains($0.id) }
@@ -138,7 +144,7 @@ struct GameOverView: View {
                         Label("Play again", systemImage: "arrow.counterclockwise")
                     }
                     .buttonStyle(JFButtonStyle(color: JF.brand))
-                    HStack(spacing: 10) {
+                    buttonRow {
                         Button(action: onHome) { Label("Home", systemImage: "house.fill") }
                             .buttonStyle(JFButtonStyle(color: .white, textColor: JF.ink, height: 48))
                         Button(action: onPlayers) { Label("Players", systemImage: "tshirt.fill") }

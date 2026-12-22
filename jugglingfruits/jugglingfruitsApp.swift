@@ -107,7 +107,8 @@ struct jugglingfruitsApp: App {
 
 // MARK: - Screenshot mode (DEBUG only)
 
-/// Deterministic scenes for the App Store pictures: `-screenshotScene start|gameplay|players|gameover`.
+/// Deterministic scenes for the App Store pictures: `-screenshotScene start|gameplay|players|fruit|gameover`,
+/// plus `pause`, `ready` and `toast` for checking those overlays without tapping.
 /// Coins, best score and players come from launch arguments too (`-coins 1240 -highscore 97 ...`),
 /// which UserDefaults reads before the app's own values. Ads and prompts stay off in this mode.
 enum ScreenshotMode {
@@ -137,7 +138,7 @@ final class SFX: ObservableObject {
         }
     }
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private var voices: [AVAudioPlayerNode] = []
     private var nextVoice = 0
     private var buffers: [SoundEffect: AVAudioPCMBuffer] = [:]
@@ -145,17 +146,25 @@ final class SFX: ObservableObject {
 
     private init() {
         isMuted = UserDefaults.standard.bool(forKey: "soundMuted")
-        for _ in 0..<6 {
-            let voice = AVAudioPlayerNode()
+        for effect in SoundEffect.allCases { buffers[effect] = Synth.buffer(effect, format: format) }
+        buildEngine()
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
+        center.addObserver(self, selector: #selector(mediaServicesReset), name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
+    }
+
+    private func buildEngine() {
+        let center = NotificationCenter.default
+        center.removeObserver(self, name: .AVAudioEngineConfigurationChange, object: nil)
+        engine = AVAudioEngine()
+        voices = (0..<6).map { _ in AVAudioPlayerNode() }
+        nextVoice = 0
+        for voice in voices {
             engine.attach(voice)
             engine.connect(voice, to: engine.mainMixerNode, format: format)
-            voices.append(voice)
         }
         engine.mainMixerNode.outputVolume = 0.85
-        for effect in SoundEffect.allCases { buffers[effect] = Synth.buffer(effect, format: format) }
-        let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(engineChanged), name: .AVAudioEngineConfigurationChange, object: engine)
-        center.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
     }
 
     func play(_ effect: SoundEffect, volume: Float = 1) {
@@ -164,7 +173,8 @@ final class SFX: ObservableObject {
         nextVoice = (nextVoice + 1) % voices.count
         voice.volume = volume
         voice.scheduleBuffer(buffer, at: nil, options: .interrupts)
-        if !voice.isPlaying { voice.play() }
+        // The engine can stop between the check above and here (route change); playing then would throw.
+        if !voice.isPlaying, engine.isRunning { voice.play() }
     }
 
     /// Called when the app becomes active again; the engine stops on interruptions and route changes.
@@ -185,6 +195,14 @@ final class SFX: ObservableObject {
 
     @objc private func engineChanged() {
         DispatchQueue.main.async { [weak self] in self?.resume() }
+    }
+
+    /// After a media services reset every engine and node is invalid: start over.
+    @objc private func mediaServicesReset() {
+        DispatchQueue.main.async { [weak self] in
+            self?.buildEngine()
+            self?.resume()
+        }
     }
 
     @objc private func interrupted(_ note: Notification) {

@@ -447,6 +447,22 @@
         }
       }
     },
+    "Buys this player": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compra este jogador"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compra este jugador"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "pt-BR": {
@@ -495,38 +511,6 @@
         }
       }
     },
-    "Double-tap to buy": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toque duas vezes para comprar"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toca dos veces para comprar"
-          }
-        }
-      }
-    },
-    "Double-tap to play with this player": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toque duas vezes para jogar com este jogador"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toca dos veces para jugar con este jugador"
-          }
-        }
-      }
-    },
     "Every kick earns a coin. Spend them on new players.": {
       "localizations": {
         "pt-BR": {
@@ -539,6 +523,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cada toque te da una moneda. Gástalas en nuevos jugadores."
+          }
+        }
+      }
+    },
+    "Game": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jogo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juego"
           }
         }
       }
@@ -935,6 +935,22 @@
         }
       }
     },
+    "Plays with this player": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joga com este jogador"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juega con este jugador"
+          }
+        }
+      }
+    },
     "Ranking": {
       "localizations": {
         "pt-BR": {
@@ -1091,6 +1107,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fresa"
+          }
+        }
+      }
+    },
+    "Tap anywhere to kick": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque em qualquer lugar para chutar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca en cualquier lugar para patear"
           }
         }
       }
