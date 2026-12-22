@@ -17,6 +17,8 @@ struct GameSceneView: View {
     @State private var showPlayers = false
     @State private var scorePop = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var missions = DailyMissions.shared
+    @State private var lastScore = 0
 
     var body: some View {
         ZStack {
@@ -47,6 +49,33 @@ struct GameSceneView: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityAddTraits(.isModal)
             }
+        }
+        .overlay(alignment: .top) {
+            if let done = missions.justCompleted {
+                MissionToast(mission: done)
+                    .padding(.top, 120)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .allowsHitTesting(false)
+                    .task(id: done.id) {
+                        try? await Task.sleep(nanoseconds: 2_200_000_000)
+                        withAnimation { missions.justCompleted = nil }
+                    }
+            }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: missions.justCompleted)
+        .onChange(of: model.phase) { phase in
+            guard !ScreenshotMode.isOn else { return }
+            switch phase {
+            case .playing where model.score == 0: missions.runStarted()
+            // A rewarded continue ends the same run twice; count the run once.
+            case .over where !model.usedContinue: missions.runEnded()
+            default: break
+            }
+        }
+        .onChange(of: model.score) { score in
+            defer { lastScore = score }
+            guard !ScreenshotMode.isOn, model.phase == .playing else { return }
+            missions.scoreChanged(from: lastScore, to: score)
         }
         .animation(.easeOut(duration: 0.2), value: model.phase)
         .animation(.easeOut(duration: 0.2), value: model.isPaused)

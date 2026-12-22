@@ -1313,6 +1313,157 @@
           }
         }
       }
+    },
+    "Score %lld in one run": {
+      "comment": "Daily mission",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faça %lld pontos em uma partida"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consigue %lld puntos en una partida"
+          }
+        }
+      }
+    },
+    "Kick %lld times today": {
+      "comment": "Daily mission",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faça %lld embaixadinhas hoje"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da %lld toques hoy"
+          }
+        }
+      }
+    },
+    "Reach %@": {
+      "comment": "Daily mission; %@ is a fruit name",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chegue até: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llega hasta: %@"
+          }
+        }
+      }
+    },
+    "%lld PERFECT kicks in one run": {
+      "comment": "Daily mission",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld chutes PERFEITOS em uma partida"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld toques PERFECTOS en una partida"
+          }
+        }
+      }
+    },
+    "Play %lld runs": {
+      "comment": "Daily mission",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jogue %lld partidas"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juega %lld partidas"
+          }
+        }
+      }
+    },
+    "Mission complete! +%lld coins": {
+      "comment": "Toast and VoiceOver announcement",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missão cumprida! +%lld moedas"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Misión cumplida! +%lld monedas"
+          }
+        }
+      }
+    },
+    "Daily missions": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missões do dia"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Misiones del día"
+          }
+        }
+      }
+    },
+    "New missions tomorrow": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novas missões amanhã"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuevas misiones mañana"
+          }
+        }
+      }
+    },
+    "Done": {
+      "comment": "VoiceOver value of a finished mission",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concluída"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completada"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

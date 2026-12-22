@@ -103,6 +103,8 @@ struct GameOverView: View {
                 .minimumScaleFactor(0.7)
                 .accessibilityElement(children: .combine)
 
+                MissionsCard()
+
                 if let next = nextPlayer {
                     Button(action: onPlayers) {
                         HStack(spacing: 10) {

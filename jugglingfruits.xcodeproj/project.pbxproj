@@ -25,6 +25,7 @@
 		8B5292362BD3B09B0022DB9C /* GameOverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B5292352BD3B09B0022DB9C /* GameOverView.swift */; };
 		8B5292382BD3B0AB0022DB9C /* StartViewNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B5292372BD3B0AB0022DB9C /* StartViewNew.swift */; };
 		8B52923A2BD3B0C10022DB9C /* GameService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B5292392BD3B0C10022DB9C /* GameService.swift */; };
+		8BD15510000000000000A001 /* Missions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BD15510000000000000A002 /* Missions.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +46,7 @@
 		8B5292352BD3B09B0022DB9C /* GameOverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameOverView.swift; sourceTree = "<group>"; };
 		8B5292372BD3B0AB0022DB9C /* StartViewNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartViewNew.swift; sourceTree = "<group>"; };
 		8B5292392BD3B0C10022DB9C /* GameService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameService.swift; sourceTree = "<group>"; };
+		8BD15510000000000000A002 /* Missions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Missions.swift; sourceTree = "<group>"; };
 		8BA1C0DE2F10000100A1B2C3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		8B52923F2BD3B31A0022DB9C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		8B5292412BD3BDF60022DB9C /* jugglingfruits.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = jugglingfruits.entitlements; sourceTree = "<group>"; };
@@ -106,6 +108,7 @@
 				8B5292222BD3774A0022DB9C /* jugglingfruitsApp.swift */,
 				8B11BD172BD68E010063A50C /* SigmarOne-Regular.ttf */,
 				8B5292392BD3B0C10022DB9C /* GameService.swift */,
+				8BD15510000000000000A002 /* Missions.swift */,
 				8B5292372BD3B0AB0022DB9C /* StartViewNew.swift */,
 				8B5292312BD3B0560022DB9C /* GameScene.swift */,
 				8B5292262BD3774C0022DB9C /* Assets.xcassets */,
@@ -206,6 +209,7 @@
 			files = (
 				8B5292362BD3B09B0022DB9C /* GameOverView.swift in Sources */,
 				8B52923A2BD3B0C10022DB9C /* GameService.swift in Sources */,
+				8BD15510000000000000A001 /* Missions.swift in Sources */,
 				8B5292322BD3B0560022DB9C /* GameScene.swift in Sources */,
 				8B21AD042F0000040063A50C /* AdMobConfig.swift in Sources */,
 				8B5292382BD3B0AB0022DB9C /* StartViewNew.swift in Sources */,

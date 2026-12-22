@@ -183,6 +183,8 @@ struct StartViewNew: View {
     @ObservedObject private var store = SkinStore.shared
     @State private var playing = false
     @State private var showPlayers = false
+    @State private var showMissions = false
+    @ObservedObject private var missions = DailyMissions.shared
     @State private var bounce = false
     @State private var best = UserDefaults.standard.integer(forKey: "highscore")
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -199,6 +201,16 @@ struct StartViewNew: View {
                     JFChip(icon: "trophy.fill", text: "\(best)", tint: JF.coin)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text("Best score: \(best)"))
+                    Button { showMissions = true } label: {
+                        JFChip(icon: missions.doneCount == missions.missions.count ? "checkmark.seal.fill" : "target",
+                               text: "\(missions.doneCount)/\(missions.missions.count)", tint: JF.grass)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Daily missions"))
+                    .accessibilityValue(Text(verbatim: "\(missions.doneCount)/\(missions.missions.count)"))
+                    .accessibilityAddTraits(.isButton)
                     Spacer()
                     if ads.privacyOptionsRequired {
                         Button { ads.presentPrivacyOptions() } label: {
@@ -277,7 +289,15 @@ struct StartViewNew: View {
             GameSceneView(onHome: { playing = false })
         }
         .sheet(isPresented: $showPlayers) { PlayersView() }
+        .sheet(isPresented: $showMissions) {
+            ScrollView {
+                MissionsCard().padding(20)
+            }
+            .background(JF.cream.ignoresSafeArea())
+            .presentationDetents([.medium, .large])
+        }
         .onAppear {
+            missions.refreshIfNewDay()
             best = UserDefaults.standard.integer(forKey: "highscore")
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-autoplay") { playing = true }
