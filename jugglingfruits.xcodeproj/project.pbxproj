@@ -11,7 +11,6 @@
 		8BC0FFEE2F30000400A1B2C3 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8BC0FFEE2F30000300A1B2C3 /* InfoPlist.xcstrings */; };
 		8BA1C0DE2F10000200A1B2C3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8BA1C0DE2F10000100A1B2C3 /* PrivacyInfo.xcprivacy */; };
 		8B11BD182BD68E010063A50C /* SigmarOne-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8B11BD172BD68E010063A50C /* SigmarOne-Regular.ttf */; };
-		8B11BD1E2BD6E5AA0063A50C /* FacebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8B11BD1D2BD6E5AA0063A50C /* FacebookCore */; };
 		8B11BD242BD7F9580063A50C /* AdSupport.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8B11BD232BD7F9580063A50C /* AdSupport.framework */; };
 		8B11BD262BD7F9620063A50C /* AppTrackingTransparency.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8B11BD252BD7F9620063A50C /* AppTrackingTransparency.framework */; };
 		8B21AD032F0000030063A50C /* BannerAdView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B21AD002F0000000063A50C /* BannerAdView.swift */; };
@@ -58,7 +57,6 @@
 			files = (
 				8B11BD262BD7F9620063A50C /* AppTrackingTransparency.framework in Frameworks */,
 				8B11BD242BD7F9580063A50C /* AdSupport.framework in Frameworks */,
-				8B11BD1E2BD6E5AA0063A50C /* FacebookCore in Frameworks */,
 				8B21AD082F0000080063A50C /* GoogleMobileAds in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -141,7 +139,6 @@
 			);
 			name = jugglingfruits;
 			packageProductDependencies = (
-				8B11BD1D2BD6E5AA0063A50C /* FacebookCore */,
 				8B21AD072F0000070063A50C /* GoogleMobileAds */,
 			);
 			productName = jugglingfruits;
@@ -175,7 +172,6 @@
 			);
 			mainGroup = 8B5292162BD3774A0022DB9C;
 			packageReferences = (
-				8B11BD1C2BD6E5A90063A50C /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */,
 				8B21AD062F0000060063A50C /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 			);
 			productRefGroup = 8B5292202BD3774A0022DB9C /* Products */;
@@ -436,14 +432,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		8B11BD1C2BD6E5A90063A50C /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/facebook/facebook-ios-sdk";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 17.0.0;
-			};
-		};
 		8B21AD062F0000060063A50C /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
@@ -455,11 +443,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		8B11BD1D2BD6E5AA0063A50C /* FacebookCore */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 8B11BD1C2BD6E5A90063A50C /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */;
-			productName = FacebookCore;
-		};
 		8B21AD072F0000070063A50C /* GoogleMobileAds */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 8B21AD062F0000060063A50C /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;

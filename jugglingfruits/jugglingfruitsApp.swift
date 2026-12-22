@@ -8,7 +8,6 @@
 import SwiftUI
 import UIKit
 import AVFAudio
-import FacebookCore
 import AppTrackingTransparency
 import GoogleMobileAds
 
@@ -18,11 +17,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         configureAudioSession()
-
-        ApplicationDelegate.shared.application(
-            application,
-            didFinishLaunchingWithOptions: launchOptions
-        )
         return true
     }
 
@@ -34,23 +28,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             print("Failed to configure audio session: \(error.localizedDescription)")
         }
     }
-          
-    func application(
-        _ app: UIApplication,
-        open url: URL,
-        options: [UIApplication.OpenURLOptionsKey : Any] = [:]
-    ) -> Bool {
-        ApplicationDelegate.shared.application(
-            app,
-            open: url,
-            sourceApplication: options[UIApplication.OpenURLOptionsKey.sourceApplication] as? String,
-            annotation: options[UIApplication.OpenURLOptionsKey.annotation]
-        )
-    }
 }
-
-
-
 
 @main
 struct jugglingfruitsApp: App {
@@ -71,38 +49,11 @@ struct jugglingfruitsApp: App {
         }
     }
     
+    /// App Tracking Transparency, asked after the consent form and before ads start.
+    /// The answer is read by the Mobile Ads SDK itself.
     func requestDataPermission(completion: @escaping () -> Void) {
-
-                ATTrackingManager.requestTrackingAuthorization(completionHandler: { status in
-                    switch status {
-                    case .authorized:
-                        // Tracking authorization dialog was shown
-                        // and we are authorized
-                        Settings.shared.isAdvertiserTrackingEnabled = true
-                        Settings.shared.isAutoLogAppEventsEnabled = true
-                        Settings.shared.isAdvertiserIDCollectionEnabled = true
-                        
-                        print("Authorized")
-                    case .denied:
-                        // Tracking authorization dialog was
-                        // shown and permission is denied
-                        
-                        Settings.shared.isAdvertiserTrackingEnabled = false
-                        Settings.shared.isAutoLogAppEventsEnabled = false
-                        Settings.shared.isAdvertiserIDCollectionEnabled = false
-                        print("Denied")
-                    case .notDetermined:
-                        // Tracking authorization dialog has not been shown
-                        print("Not Determined")
-                    case .restricted:
-                        print("Restricted")
-                    @unknown default:
-                        print("Unknown")
-                    }
-                    completion()
-                })
-          
-        }
+        ATTrackingManager.requestTrackingAuthorization { _ in completion() }
+    }
 }
 
 // MARK: - Screenshot mode (DEBUG only)
