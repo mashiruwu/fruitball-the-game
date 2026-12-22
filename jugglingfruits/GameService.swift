@@ -7,42 +7,71 @@
 
 import Foundation
 import GameKit
+import UIKit
 
-
-class GameService {
+/// Game Center sign-in, the leaderboard and score submission.
+final class GameService {
     static let shared = GameService()
-    
+
     let player = GKLocalPlayer.local
-    
-    func authenticate(_ completion: @escaping (_ error: String?) -> Void?) {
-        player.authenticateHandler = { vc, error in
-            if (vc != nil) {
-                return;
+    static let leaderboardID = "leaderboard"
+
+    /// The sign-in screen GameKit handed over while the player was signed out; shown again
+    /// when they tap Ranking.
+    private var pendingLoginController: UIViewController?
+
+    func authenticate(_ completion: @escaping (_ error: String?) -> Void) {
+        player.authenticateHandler = { [weak self] vc, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if let vc {
+                    // Signed out: GameKit gives us its sign-in screen to present.
+                    self.pendingLoginController = vc
+                    self.present(vc)
+                    return
+                }
+                self.pendingLoginController = nil
+                if let error {
+                    completion(error.localizedDescription)
+                    return
+                }
+                // A best score made while signed out reaches the leaderboard now.
+                let best = UserDefaults.standard.integer(forKey: "highscore")
+                if best > 0 { self.submitScore(best) }
+                completion(nil)
             }
-            
-            guard error == nil else {
-                completion(error?.localizedDescription)
-                return
-            }
-            
-            completion(nil)
         }
     }
-    
+
     func showLeaderboard() {
         if player.isAuthenticated {
-            GKAccessPoint.shared.trigger(state: .leaderboards) {
-                print("Acessou os leaderboard")
-            }
+            GKAccessPoint.shared.trigger(state: .leaderboards) {}
+        } else if let vc = pendingLoginController {
+            present(vc)
+        } else if let url = URL(string: UIApplication.openSettingsURLString) {
+            // Game Center sign-in was dismissed earlier and GameKit won't offer it again
+            // this launch; Settings is where the player can sign in.
+            UIApplication.shared.open(url)
         }
     }
-    
-    func submitScore(_ score: Int, ids: [String], completion: @escaping () -> Void?) {
-        if player.isAuthenticated {
-            GKLeaderboard.submitScore(score, context: 0, player: player, leaderboardIDs: ids) { error in
-                completion()
-            }
+
+    func submitScore(_ score: Int) {
+        guard player.isAuthenticated else { return }
+        GKLeaderboard.submitScore(score, context: 0, player: player, leaderboardIDs: [Self.leaderboardID]) { error in
+            if let error { print("Game Center submit failed: \(error.localizedDescription)") }
+        }
+    }
+
+    /// Older call sites pass the IDs; there is one leaderboard.
+    func submitScore(_ score: Int, ids: [String], completion: @escaping () -> Void) {
+        submitScore(score)
+        completion()
+    }
+
+    private func present(_ vc: UIViewController) {
+        Task { @MainActor in
+            guard vc.presentingViewController == nil, let top = AdMobManager.shared.rootViewController else { return }
+            top.present(vc, animated: true)
         }
     }
 }
-
