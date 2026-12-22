@@ -18,10 +18,25 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         let assetName: String
         let displaySize: CGSize
         let bodyShape: FruitBodyShape
+
+        /// Bigger fruits feel heavier and fly a little less; small ones a little more.
+        var kickMultiplier: CGFloat {
+            let area = displaySize.width * displaySize.height
+            return max(0.86, min(1.12, 1.27 - area / 7600))
+        }
     }
 
     private static let contactCategoryBall: UInt32 = 0x1 << 0
     private static let contactCategoryLeg: UInt32 = 0x1 << 1
+    private static let contactCategoryWall: UInt32 = 0x1 << 2
+
+    /// Kick tuning: the fruit's launch speed grows with how fast the foot moves.
+    private static let baseKickSpeed: CGFloat = 380
+    private static let footSpeedBonus: CGFloat = 0.22
+    private static let maxKickSpeed: CGFloat = 700
+    /// Fruits get nudged back toward the zone the leg can reach.
+    private static let kickZoneCenterX: CGFloat = 165
+    private static let minTimeBetweenKicks: TimeInterval = 0.22
 
     private static let fruitProfiles: [FruitPhysicsProfile] = [
         tallFruit("Group-0", width: 49, height: 74),
@@ -74,7 +89,10 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     var currentFruit = 0
     
     var spriteBall = SKSpriteNode(imageNamed: "Group-0")
-    let leg = SKSpriteNode(imageNamed: "legTorto")
+    private var legRig = LegRig()
+    private let walls = SKNode()
+    private var lastKickTime: TimeInterval = 0
+    private var lastUpdateTime: TimeInterval = 0
     let backgroundImage = SKSpriteNode(imageNamed: "backgroundPark")
     let ground = SKSpriteNode(imageNamed: "chaoCampo")
     
@@ -106,13 +124,14 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         configureFruitList()
         
         self.view?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
-        self.physicsWorld.gravity = CGVector(dx: 0.0, dy: -9.8)
+        // Softer than Earth gravity so kicks read on screen and the leg has time to swing.
+        self.physicsWorld.gravity = CGVector(dx: 0.0, dy: -6.2)
                     
         if startGameScene == false {
             backgroundImage.removeFromParent()
             ground.removeFromParent()
             spriteBall.removeFromParent()
-            leg.removeFromParent()
+            legRig.detach(from: self)
             spriteBall.physicsBody?.affectedByGravity = false
             showStartGame()
             self.backgroundColor = UIColor(named: "ColorYellow") ?? SKColor.yellow
@@ -148,7 +167,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         spriteBall.blendMode = .alpha
         applyFruitProfile(at: currentFruit, preservingMotion: false, affectedByGravity: false)
         
-        configureLeg()
+        resetLeg()
 
         
         highscore = UserDefaults.standard.integer(forKey: "highscore")
@@ -183,8 +202,8 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         applyFruitProfile(at: currentFruit, preservingMotion: false, affectedByGravity: false)
         addChild(spriteBall)
         
-        configureLeg()
-        addChild(leg)
+        resetLeg()
+        addWalls()
 
         
         highscore = UserDefaults.standard.integer(forKey: "highscore")
@@ -242,18 +261,40 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     
     
     func didBegin(_ contact: SKPhysicsContact) {
-        spriteBall.physicsBody?.velocity.dy = 400
+        let categories = contact.bodyA.categoryBitMask | contact.bodyB.categoryBitMask
+        guard categories & Self.contactCategoryLeg != 0, categories & Self.contactCategoryBall != 0 else { return }
+        guard lastUpdateTime - lastKickTime > Self.minTimeBetweenKicks else { return }
+        lastKickTime = lastUpdateTime
+
+        guard let ballBody = spriteBall.physicsBody else { return }
+        let profile = Self.fruitProfiles[currentFruit % Self.fruitProfiles.count]
+        let foot = legRig.ankleVelocity
+        let footSpeed = max(0, hypot(foot.dx, foot.dy))
+
+        // The fruit passes through the leg physically (no collision response), so this
+        // velocity is exactly what the player gets. Faster foot = higher kick; heavy fruits fly a bit less, light ones more.
+        let speed = min(Self.maxKickSpeed, (Self.baseKickSpeed + footSpeed * Self.footSpeedBonus) * profile.kickMultiplier)
+        // Some sideways push from the foot, plus a pull back toward the reachable zone.
+        let towardZone = (Self.kickZoneCenterX - spriteBall.position.x) * 1.1
+        let fromFoot = max(-90, min(90, foot.dx * 0.08))
+        let dx = max(-170, min(170, towardZone + fromFoot))
+        ballBody.velocity = CGVector(dx: dx, dy: speed)
+        ballBody.angularVelocity = -dx / 40 + CGFloat.random(in: -2...2)
+
         touch = true
         heightInTouch = spriteBall.position.y
-        let generator = UIImpactFeedbackGenerator(style: .light)
+        #if DEBUG
+        print(String(format: "KICK ball=(%.0f,%.0f) footSpeed=%.0f launch=(%.0f,%.0f)",
+                     spriteBall.position.x, spriteBall.position.y, footSpeed, dx, speed))
+        #endif
+        let generator = UIImpactFeedbackGenerator(style: footSpeed > 900 ? .medium : .light)
         generator.impactOccurred()
     }
     
     func setupCollision() {
         spriteBall.physicsBody?.categoryBitMask = Self.contactCategoryBall
-        leg.physicsBody?.categoryBitMask = Self.contactCategoryLeg
         
-        spriteBall.physicsBody?.collisionBitMask = Self.contactCategoryLeg
+        spriteBall.physicsBody?.collisionBitMask = Self.contactCategoryWall
         
         spriteBall.physicsBody?.contactTestBitMask = Self.contactCategoryLeg
     }
@@ -272,16 +313,14 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
                 started = true
                 startGameScene = true
             } else {
-                leg.physicsBody?.angularVelocity = 5
+                legRig.isKicking = true
                 spriteBall.physicsBody?.affectedByGravity = true
             }
         }
     }
     
     func touchUp(atPoint pos : CGPoint) {
-        leg.physicsBody?.angularVelocity = 0
-        leg.zRotation = rotation
-        leg.physicsBody?.velocity = CGVector(dx: 0, dy: 0)
+        legRig.isKicking = false
     }
     
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -298,6 +337,11 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     
     
     override func update(_ currentTime: TimeInterval) {
+        lastUpdateTime = currentTime
+        #if DEBUG
+        runAutoplayIfRequested()
+        #endif
+        legRig.update(currentTime: currentTime)
         if showGameOver == false {
             if spriteBall.position.y < -scene!.size.height * 1.3 {
                 if score > highscore {
@@ -331,15 +375,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
                     applyFruitProfile(at: currentFruit, preservingMotion: true)
                 }
             }
-            
-            if leg.zRotation >= 2 {
-                leg.physicsBody?.angularVelocity = 0
-                leg.physicsBody?.velocity = CGVector(dx: 0, dy: 0)
-            }
-            if leg.zRotation <= 0.5 {
-                leg.physicsBody?.angularVelocity = 0
-                leg.physicsBody?.velocity = CGVector(dx: 0, dy: 0)
-            }
+
         }
     }
 
@@ -357,10 +393,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         spriteBall.position.y = initialPositionY
         spriteBall.position.x = initialPositionX
         applyFruitProfile(at: currentFruit, preservingMotion: false, affectedByGravity: false)
-
-        leg.zRotation = rotation
-        leg.physicsBody?.angularVelocity = 0
-        leg.physicsBody?.velocity = CGVector(dx: 0, dy: 0)
+        resetLeg()
     }
 
     func continueAfterRewardedAd() {
@@ -373,10 +406,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         spriteBall.position.y = initialPositionY
         spriteBall.position.x = initialPositionX
         applyFruitProfile(at: currentFruit, preservingMotion: false, affectedByGravity: false)
-
-        leg.zRotation = rotation
-        leg.physicsBody?.angularVelocity = 0
-        leg.physicsBody?.velocity = CGVector(dx: 0, dy: 0)
+        resetLeg()
     }
 
     private func configureFruitList() {
@@ -384,23 +414,46 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     }
 
 
-    private func configureLeg() {
-        leg.size = CGSize(width: 105.6, height: 456)
-        leg.position = CGPoint(x: 0, y: 200)
-        
-        leg.physicsBody = SKPhysicsBody(texture: leg.texture! , size: leg.size)
-        leg.physicsBody?.affectedByGravity = false
-        leg.physicsBody?.pinned = true
-        leg.physicsBody?.allowsRotation = true
-        leg.physicsBody?.isDynamic = true
-        leg.zRotation = rotation
-        leg.physicsBody?.mass = 5
-        leg.physicsBody?.friction = 0.2
-        leg.physicsBody?.restitution = 0.2
-        leg.physicsBody?.linearDamping = 0.1
-        leg.physicsBody?.angularDamping = 0.1
-        leg.physicsBody?.angularVelocity = 0
-        leg.physicsBody?.velocity = CGVector(dx: 0, dy: 0)
+    #if DEBUG
+    /// Playtest helper: launch with `-autoplay` and the leg kicks by itself, logging each kick.
+    private static let autoplay = ProcessInfo.processInfo.arguments.contains("-autoplay")
+    private var autoplayLoggedScore = -1
+    private var autoplayFrame = 0
+
+    private func runAutoplayIfRequested() {
+        guard Self.autoplay, started, !showGameOver, let body = spriteBall.physicsBody else { return }
+        body.affectedByGravity = true
+        let ball = spriteBall.position
+        legRig.isKicking = body.velocity.dy < 0 && ball.y < 250 && ball.y > 30
+        autoplayFrame += 1
+        if score != autoplayLoggedScore || autoplayFrame % 6 == 0 {
+            autoplayLoggedScore = score
+            print(String(format: "FOOT kick=%d foot=(%.0f,%.0f) shinRot=%.2f thighRot=%.2f",
+                         legRig.isKicking ? 1 : 0, legRig.foot.position.x, legRig.foot.position.y,
+                         legRig.shin.zRotation, legRig.thigh.zRotation))
+            print(String(format: "AUTOPLAY score=%d ball=(%.0f,%.0f) v=(%.0f,%.0f) ankleSpeed=%.0f",
+                         score, ball.x, ball.y, body.velocity.dx, body.velocity.dy,
+                         hypot(legRig.ankleVelocity.dx, legRig.ankleVelocity.dy)))
+        }
+    }
+    #endif
+
+    private func resetLeg() {
+        legRig.detach(from: self)
+        legRig = LegRig()
+        legRig.attach(to: self, category: Self.contactCategoryLeg)
+    }
+
+    /// Invisible side walls keep fruits on screen so a sideways kick is not an instant loss.
+    private func addWalls() {
+        walls.removeFromParent()
+        // A tall loop: its floor sits far below the game-over line, so only the sides matter.
+        walls.physicsBody = SKPhysicsBody(edgeLoopFrom: CGRect(x: 0, y: -2000, width: size.width, height: 5000))
+        walls.physicsBody?.categoryBitMask = Self.contactCategoryWall
+        walls.physicsBody?.collisionBitMask = 0
+        walls.physicsBody?.restitution = 0.6
+        walls.physicsBody?.friction = 0
+        addChild(walls)
     }
 
     private func applyFruitProfile(
@@ -419,9 +472,11 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         spriteBall.size = profile.displaySize
         spriteBall.physicsBody = makeFruitPhysicsBody(for: profile)
         spriteBall.physicsBody?.allowsRotation = true
+        // Fast fruit vs thin leg segments: avoid passing through between frames.
+        spriteBall.physicsBody?.usesPreciseCollisionDetection = true
         spriteBall.physicsBody?.affectedByGravity = affectedByGravity ?? previousAffectedByGravity
         spriteBall.physicsBody?.categoryBitMask = Self.contactCategoryBall
-        spriteBall.physicsBody?.collisionBitMask = Self.contactCategoryLeg
+        spriteBall.physicsBody?.collisionBitMask = Self.contactCategoryWall
         spriteBall.physicsBody?.contactTestBitMask = Self.contactCategoryLeg
 
         if preservingMotion {
@@ -494,5 +549,212 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         let maxDimension: CGFloat = 56
         let scale = maxDimension / max(width, height)
         return CGSize(width: width * scale, height: height * scale)
+    }
+}
+
+// MARK: - Jointed leg
+
+/// A leg made of thigh, shin and foot joined by pin joints.
+/// The thigh is driven toward a target angle (rest or kick); the shin and foot are
+/// passive, so they lag, swing and whip forward like a floppy kick.
+final class LegRig {
+    struct Tuning {
+        var hip = CGPoint(x: 34, y: 124)
+        var thighLength: CGFloat = 98
+        var shinLength: CGFloat = 92
+        var footLength: CGFloat = 34
+        var thighWidth: CGFloat = 30
+        var shinWidth: CGFloat = 22
+        var footHeight: CGFloat = 17
+        var restAngle: CGFloat = -0.38
+        var kickAngle: CGFloat = 0.62
+        /// How hard the thigh chases its target (rad/s per rad of error) and its top speed.
+        var thighGain: CGFloat = 14
+        var thighMaxSpeed: CGFloat = 15
+        /// Knee: 0 is a straight leg, negative folds the shin backward.
+        var kneeLowerLimit: CGFloat = -2.1
+        var kneeUpperLimit: CGFloat = 0
+        var ankleLimit: CGFloat = 0.45
+    }
+
+    let tuning: Tuning
+    let thigh: SKShapeNode
+    let shin: SKShapeNode
+    let foot: SKShapeNode
+    private let hipAnchor = SKNode()
+    private var joints: [SKPhysicsJoint] = []
+
+    var isKicking = false
+    /// Ankle velocity in points per second, measured from frame to frame.
+    private(set) var ankleVelocity: CGVector = .zero
+    private var lastAnklePosition: CGPoint?
+    private var lastUpdateTime: TimeInterval?
+
+    static let skin = UIColor(red: 0xF3 / 255, green: 0xBE / 255, blue: 0x26 / 255, alpha: 1)
+    static let brown = UIColor(red: 0x5A / 255, green: 0x36 / 255, blue: 0x0B / 255, alpha: 1)
+    static let sock = UIColor(red: 0xFF / 255, green: 0xF8 / 255, blue: 0xE7 / 255, alpha: 1)
+
+    init(tuning: Tuning = Tuning()) {
+        self.tuning = tuning
+        thigh = LegRig.makeThigh(tuning)
+        shin = LegRig.makeShin(tuning)
+        foot = LegRig.makeFoot(tuning)
+    }
+
+    var segments: [SKShapeNode] { [thigh, shin, foot] }
+
+    /// Adds the leg to the scene in its rest pose. Bodies must be in the scene
+    /// before the joints are created.
+    func attach(to scene: SKScene, category: UInt32) {
+        let t = tuning
+        let a = t.restAngle
+        let knee = CGPoint(x: t.hip.x + cos(a) * t.thighLength, y: t.hip.y + sin(a) * t.thighLength)
+        let ankle = CGPoint(x: knee.x + cos(a) * t.shinLength, y: knee.y + sin(a) * t.shinLength)
+
+        hipAnchor.position = t.hip
+        hipAnchor.physicsBody = SKPhysicsBody(circleOfRadius: 2)
+        hipAnchor.physicsBody?.isDynamic = false
+        hipAnchor.physicsBody?.categoryBitMask = 0
+        hipAnchor.physicsBody?.collisionBitMask = 0
+        hipAnchor.physicsBody?.contactTestBitMask = 0
+        scene.addChild(hipAnchor)
+
+        // All segments start in a straight line (relative angle 0), so joint limits
+        // read the same whatever reference SpriteKit uses. The shin then drops under
+        // gravity into a natural bend.
+        for (node, origin) in [(thigh, t.hip), (shin, knee), (foot, ankle)] {
+            node.position = origin
+            node.zRotation = a
+            node.zPosition = 0.5
+            scene.addChild(node)
+            node.physicsBody?.categoryBitMask = category
+            node.physicsBody?.collisionBitMask = 0
+            node.physicsBody?.contactTestBitMask = 0
+        }
+        foot.zPosition = 0.6
+
+        let hipJoint = SKPhysicsJointPin.joint(withBodyA: hipAnchor.physicsBody!, bodyB: thigh.physicsBody!, anchor: t.hip)
+        let kneeJoint = SKPhysicsJointPin.joint(withBodyA: thigh.physicsBody!, bodyB: shin.physicsBody!, anchor: knee)
+        kneeJoint.shouldEnableLimits = true
+        kneeJoint.lowerAngleLimit = t.kneeLowerLimit
+        kneeJoint.upperAngleLimit = t.kneeUpperLimit
+        kneeJoint.frictionTorque = 0.02
+        let ankleJoint = SKPhysicsJointPin.joint(withBodyA: shin.physicsBody!, bodyB: foot.physicsBody!, anchor: ankle)
+        ankleJoint.shouldEnableLimits = true
+        ankleJoint.lowerAngleLimit = -t.ankleLimit
+        ankleJoint.upperAngleLimit = t.ankleLimit
+
+        joints = [hipJoint, kneeJoint, ankleJoint]
+        joints.forEach { scene.physicsWorld.add($0) }
+    }
+
+    func detach(from scene: SKScene) {
+        joints.forEach { scene.physicsWorld.remove($0) }
+        joints = []
+        segments.forEach { $0.removeFromParent() }
+        hipAnchor.removeFromParent()
+        isKicking = false
+    }
+
+    /// Call every frame: drives the thigh toward the kick or rest angle and
+    /// measures how fast the ankle is moving.
+    func update(currentTime: TimeInterval) {
+        if let last = lastAnklePosition, let lastTime = lastUpdateTime, currentTime > lastTime {
+            let dt = CGFloat(currentTime - lastTime)
+            ankleVelocity = CGVector(dx: (foot.position.x - last.x) / dt, dy: (foot.position.y - last.y) / dt)
+        }
+        lastAnklePosition = foot.position
+        lastUpdateTime = currentTime
+
+        guard let body = thigh.physicsBody else { return }
+        let target = isKicking ? tuning.kickAngle : tuning.restAngle
+        let error = target - thigh.zRotation
+        body.angularVelocity = max(-tuning.thighMaxSpeed, min(tuning.thighMaxSpeed, error * tuning.thighGain))
+    }
+
+    // MARK: Drawing (vector, local +x runs along the limb from its joint)
+
+    private static func makeThigh(_ t: Tuning) -> SKShapeNode {
+        let node = SKShapeNode()
+        let skinPart = SKShapeNode(rect: CGRect(x: 0, y: -t.thighWidth * 0.42, width: t.thighLength + 8, height: t.thighWidth * 0.84),
+                                   cornerRadius: t.thighWidth * 0.4)
+        skinPart.fillColor = skin
+        skinPart.strokeColor = .clear
+        node.addChild(skinPart)
+        let shorts = SKShapeNode(rect: CGRect(x: -40, y: -t.thighWidth * 0.62, width: t.thighLength * 0.5 + 40, height: t.thighWidth * 1.24),
+                                 cornerRadius: 10)
+        shorts.fillColor = brown
+        shorts.strokeColor = .clear
+        node.addChild(shorts)
+        node.physicsBody = limbBody(length: t.thighLength, width: t.thighWidth * 0.8, mass: 1.0)
+        node.physicsBody?.affectedByGravity = false
+        return node
+    }
+
+    private static func makeShin(_ t: Tuning) -> SKShapeNode {
+        let node = SKShapeNode()
+        let w = t.shinWidth
+        let skinPart = SKShapeNode(rect: CGRect(x: -w * 0.45, y: -w * 0.42, width: t.shinLength * 0.5 + w * 0.45, height: w * 0.84),
+                                   cornerRadius: w * 0.42)
+        skinPart.fillColor = skin
+        skinPart.strokeColor = .clear
+        node.addChild(skinPart)
+        let sockPart = SKShapeNode(rect: CGRect(x: t.shinLength * 0.42, y: -w * 0.4, width: t.shinLength * 0.58 + 4, height: w * 0.8),
+                                   cornerRadius: w * 0.3)
+        sockPart.fillColor = sock
+        sockPart.strokeColor = .clear
+        node.addChild(sockPart)
+        let stripe = SKShapeNode(rect: CGRect(x: t.shinLength * 0.42, y: -w * 0.4, width: 9, height: w * 0.8))
+        stripe.fillColor = brown
+        stripe.strokeColor = .clear
+        node.addChild(stripe)
+        node.physicsBody = limbBody(length: t.shinLength, width: w * 0.8, mass: 0.55)
+        node.physicsBody?.angularDamping = 0.6
+        return node
+    }
+
+    /// The boot points along local +y so that, with zero relative angle to a shin
+    /// pointing down, the toe faces forward (+x in the scene).
+    private static func makeFoot(_ t: Tuning) -> SKShapeNode {
+        let node = SKShapeNode()
+        let h = t.footHeight
+        let boot = CGMutablePath()
+        boot.move(to: CGPoint(x: -h * 0.55, y: -h * 0.5))
+        boot.addLine(to: CGPoint(x: -h * 0.55, y: t.footLength * 0.75))
+        boot.addQuadCurve(to: CGPoint(x: h * 0.5, y: t.footLength), control: CGPoint(x: -h * 0.5, y: t.footLength + 4))
+        boot.addLine(to: CGPoint(x: h * 0.5, y: -h * 0.5))
+        boot.closeSubpath()
+        let bootNode = SKShapeNode(path: boot)
+        bootNode.fillColor = brown
+        bootNode.strokeColor = .clear
+        node.addChild(bootNode)
+        let sole = SKShapeNode(rect: CGRect(x: h * 0.32, y: -h * 0.55, width: h * 0.3, height: t.footLength + h * 0.5), cornerRadius: 4)
+        sole.fillColor = skin
+        sole.strokeColor = .clear
+        node.addChild(sole)
+        for i in 0..<3 {
+            let stud = SKShapeNode(rect: CGRect(x: h * 0.6, y: CGFloat(i) * t.footLength * 0.38 - 2, width: 5, height: 5), cornerRadius: 1.5)
+            stud.fillColor = brown
+            stud.strokeColor = .clear
+            node.addChild(stud)
+        }
+        let body = SKPhysicsBody(rectangleOf: CGSize(width: h * 1.1, height: t.footLength + h * 0.5),
+                                 center: CGPoint(x: 0, y: t.footLength / 2 - h * 0.25))
+        body.mass = 0.3
+        body.angularDamping = 0.8
+        body.friction = 0.2
+        body.restitution = 0.2
+        node.physicsBody = body
+        return node
+    }
+
+    private static func limbBody(length: CGFloat, width: CGFloat, mass: CGFloat) -> SKPhysicsBody {
+        let body = SKPhysicsBody(rectangleOf: CGSize(width: length, height: width), center: CGPoint(x: length / 2, y: 0))
+        body.mass = mass
+        body.friction = 0.2
+        body.restitution = 0.2
+        body.linearDamping = 0.1
+        body.angularDamping = 0.3
+        return body
     }
 }
