@@ -781,20 +781,36 @@ final class GameModel: ObservableObject {
     @Published var usedContinue = false
     /// Coins of this run already added to the wallet (a rewarded continue ends the run twice).
     private var coinsBanked = 0
+    private var comboMultiplier = 1
+
+    /// Consecutive perfect kicks score double, triple, and up to five times the normal point.
+    /// Each kick still awards one coin. A normal kick or a dropped fruit breaks the combo.
+    func recordKick(perfect: Bool) -> Int {
+        comboMultiplier = perfect ? min(comboMultiplier + 1, 5) : 1
+        score += comboMultiplier
+        coinsThisRun += 1
+        return comboMultiplier
+    }
 
     func finishRun() {
+        comboMultiplier = 1
         if score > best {
             best = score
             isNewBest = true
-            UserDefaults.standard.set(best, forKey: "highscore")
-            GameService.shared.submitScore(best, ids: ["leaderboard"]) {}
+            if !ScreenshotMode.isOn {
+                UserDefaults.standard.set(best, forKey: "highscore")
+                GameService.shared.submitScore(best, ids: ["leaderboard"]) {}
+            }
         }
-        SkinStore.shared.addCoins(coinsThisRun - coinsBanked)
+        if !ScreenshotMode.isOn {
+            SkinStore.shared.addCoins(coinsThisRun - coinsBanked)
+        }
         coinsBanked = coinsThisRun
         phase = .over
     }
 
     func resetRun() {
+        comboMultiplier = 1
         score = 0
         coinsThisRun = 0
         coinsBanked = 0
@@ -1144,9 +1160,11 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         let legSpeed = hypot(legPoint.dx, legPoint.dy)
         // Perfect: a clean, square upward strike.
         let perfect = n.dy > 0.9 && legSpeed > 400
-        model.score += perfect ? 2 : 1
-        model.coinsThisRun += 1
-        if perfect { popText(String(localized: "PERFECT!"), color: JFColor.perfect, at: center) }
+        let multiplier = model.recordKick(perfect: perfect)
+        if perfect {
+            let label = "\(String(localized: "PERFECT!")) ×\(multiplier)"
+            popText(label, color: JFColor.perfect, at: center)
+        }
         SFX.shared.play(perfect ? .perfect : .kick, volume: perfect ? 1 : Float(0.6 + min(0.4, legSpeed / 2000)))
         juice(at: p, color: kind.juice, count: perfect ? 10 : 5)
         UIImpactFeedbackGenerator(style: perfect ? .medium : .light).impactOccurred()
@@ -1362,7 +1380,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         for _ in 0..<6 { body.update(dt: 1.0 / 60, fruit: fruitNode.position, stepSpeed: 0) }
         frozen = true
         if perfect {
-            popText(String(localized: "PERFECT!"), color: JFColor.perfect, at: CGPoint(x: fruitNode.position.x, y: fruitNode.position.y + 30))
+            popText("\(String(localized: "PERFECT!")) ×3", color: JFColor.perfect, at: CGPoint(x: fruitNode.position.x, y: fruitNode.position.y + 30))
         } else {
             popText(model.fruit.name, color: .white, at: CGPoint(x: size.width / 2, y: size.height * 0.55), big: true)
         }

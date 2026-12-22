@@ -77,7 +77,7 @@ final class DailyMissions: ObservableObject {
         runPerfects = 0
     }
 
-    /// Called on every score change; a jump of 2 is a PERFECT kick.
+    /// Called on every score change; two or more points represent one PERFECT kick.
     func scoreChanged(from old: Int, to new: Int) {
         guard new > old else { return }
         if new - old >= 2 { runPerfects += 1 }
