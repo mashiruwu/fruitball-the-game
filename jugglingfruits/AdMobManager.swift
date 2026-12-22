@@ -12,6 +12,8 @@ final class AdMobManager: NSObject, ObservableObject, FullScreenContentDelegate 
     static let shared = AdMobManager()
 
     @Published private(set) var rewardedAdIsReady = false
+    /// True once consent allows ads and the SDK has started; the banner waits for it.
+    @Published private(set) var isReadyForAds = false
 
     private var interstitialAd: InterstitialAd?
     private var rewardedAd: RewardedAd?
@@ -81,6 +83,7 @@ final class AdMobManager: NSObject, ObservableObject, FullScreenContentDelegate 
         MobileAds.shared.start { [weak self] _ in
             print("Mobile Ads SDK started")
             Task { @MainActor in
+                self?.isReadyForAds = true
                 self?.loadInterstitial()
                 self?.loadRewarded()
             }
@@ -100,7 +103,8 @@ final class AdMobManager: NSObject, ObservableObject, FullScreenContentDelegate 
 
         gameOverCount += 1
         guard gameOverCount % 3 == 0 else { return }
-        guard let rootViewController, let interstitialAd else {
+        guard let rootViewController, let interstitialAd,
+              (try? interstitialAd.canPresent(from: rootViewController)) != nil else {
             loadInterstitial()
             return
         }
@@ -116,7 +120,8 @@ final class AdMobManager: NSObject, ObservableObject, FullScreenContentDelegate 
 
     func showRewardedContinue(onReward: @escaping () -> Void) {
         guard canLoadAds else { return }
-        guard let rootViewController, let rewardedAd else {
+        guard let rootViewController, let rewardedAd,
+              (try? rewardedAd.canPresent(from: rootViewController)) != nil else {
             loadRewarded()
             return
         }
@@ -184,11 +189,15 @@ final class AdMobManager: NSObject, ObservableObject, FullScreenContentDelegate 
         }
     }
 
+    /// The top-most presented controller: the game is a full-screen cover over the start screen,
+    /// and UIKit can't present an ad from a controller that's already presenting.
     private var rootViewController: UIViewController? {
-        UIApplication.shared.connectedScenes
+        var top = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows)
             .first { $0.isKeyWindow }?
             .rootViewController
+        while let presented = top?.presentedViewController, !presented.isBeingDismissed { top = presented }
+        return top
     }
 }

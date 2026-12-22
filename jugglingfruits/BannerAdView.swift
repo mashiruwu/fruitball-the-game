@@ -8,19 +8,24 @@ import SwiftUI
 
 struct BannerAdView: UIViewControllerRepresentable {
     let width: CGFloat
+    /// Loads only after the consent form and the SDK start, and only if consent allows ads.
+    @ObservedObject private var ads = AdMobManager.shared
+
+    init(width: CGFloat) { self.width = width }
 
     func makeUIViewController(context: Context) -> BannerAdViewController {
         BannerAdViewController(width: width)
     }
 
     func updateUIViewController(_ uiViewController: BannerAdViewController, context: Context) {
-        uiViewController.update(width: width)
+        uiViewController.update(width: width, canLoad: ads.isReadyForAds)
     }
 }
 
 final class BannerAdViewController: UIViewController {
     private let bannerView = BannerView()
     private var width: CGFloat
+    private var loadedWidth: CGFloat?
 
     init(width: CGFloat) {
         self.width = width
@@ -48,16 +53,12 @@ final class BannerAdViewController: UIViewController {
             bannerView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         ])
 
-        bannerView.adSize = currentOrientationAnchoredAdaptiveBanner(width: width)
-        bannerView.load(Request())
     }
 
-    func update(width: CGFloat) {
-        guard self.width != width else { return }
-
+    func update(width: CGFloat, canLoad: Bool) {
         self.width = width
-        guard AdMobConfig.isConfigured else { return }
-
+        guard canLoad, AdMobConfig.isConfigured, isViewLoaded, loadedWidth != width else { return }
+        loadedWidth = width
         bannerView.adSize = currentOrientationAnchoredAdaptiveBanner(width: width)
         bannerView.load(Request())
     }

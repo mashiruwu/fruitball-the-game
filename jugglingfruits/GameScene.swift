@@ -779,6 +779,8 @@ final class GameModel: ObservableObject {
     @Published var isPaused = false
     @Published var fruit: FruitKind = .orange
     @Published var usedContinue = false
+    /// Coins of this run already added to the wallet (a rewarded continue ends the run twice).
+    private var coinsBanked = 0
 
     func finishRun() {
         if score > best {
@@ -787,13 +789,15 @@ final class GameModel: ObservableObject {
             UserDefaults.standard.set(best, forKey: "highscore")
             GameService.shared.submitScore(best, ids: ["leaderboard"]) {}
         }
-        SkinStore.shared.addCoins(coinsThisRun)
+        SkinStore.shared.addCoins(coinsThisRun - coinsBanked)
+        coinsBanked = coinsThisRun
         phase = .over
     }
 
     func resetRun() {
         score = 0
         coinsThisRun = 0
+        coinsBanked = 0
         isNewBest = false
         usedContinue = false
         fruit = .orange
@@ -871,6 +875,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         switch ScreenshotMode.scene {
         case "gameplay": stageGameplayShot(score: 74, perfect: true)
         case "fruit": stageGameplayShot(score: 80, perfect: false)
+        case "pause": stageGameplayShot(score: 74, perfect: false); setPaused(true)
         case "gameover": stageGameOverShot()
         default: break
         }
