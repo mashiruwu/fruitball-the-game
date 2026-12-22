@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		8BC0FFEE2F30000200A1B2C3 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8BC0FFEE2F30000100A1B2C3 /* Localizable.xcstrings */; };
+		8BC0FFEE2F30000400A1B2C3 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8BC0FFEE2F30000300A1B2C3 /* InfoPlist.xcstrings */; };
 		8BA1C0DE2F10000200A1B2C3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8BA1C0DE2F10000100A1B2C3 /* PrivacyInfo.xcprivacy */; };
 		8B11BD182BD68E010063A50C /* SigmarOne-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8B11BD172BD68E010063A50C /* SigmarOne-Regular.ttf */; };
 		8B11BD1E2BD6E5AA0063A50C /* FacebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8B11BD1D2BD6E5AA0063A50C /* FacebookCore */; };
@@ -27,6 +29,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		8BC0FFEE2F30000100A1B2C3 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		8BC0FFEE2F30000300A1B2C3 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		8B11BD172BD68E010063A50C /* SigmarOne-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SigmarOne-Regular.ttf"; sourceTree = "<group>"; };
 		8B11BD232BD7F9580063A50C /* AdSupport.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AdSupport.framework; path = System/Library/Frameworks/AdSupport.framework; sourceTree = SDKROOT; };
 		8B11BD252BD7F9620063A50C /* AppTrackingTransparency.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppTrackingTransparency.framework; path = System/Library/Frameworks/AppTrackingTransparency.framework; sourceTree = SDKROOT; };
@@ -94,6 +98,8 @@
 				8B5292412BD3BDF60022DB9C /* jugglingfruits.entitlements */,
 				8B52923F2BD3B31A0022DB9C /* Info.plist */,
 				8BA1C0DE2F10000100A1B2C3 /* PrivacyInfo.xcprivacy */,
+				8BC0FFEE2F30000100A1B2C3 /* Localizable.xcstrings */,
+				8BC0FFEE2F30000300A1B2C3 /* InfoPlist.xcstrings */,
 				8B21AD012F0000010063A50C /* AdMobConfig.swift */,
 				8B21AD022F0000020063A50C /* AdMobManager.swift */,
 				8B21AD002F0000000063A50C /* BannerAdView.swift */,
@@ -164,6 +170,8 @@
 			knownRegions = (
 				en,
 				Base,
+				"pt-BR",
+				es,
 			);
 			mainGroup = 8B5292162BD3774A0022DB9C;
 			packageReferences = (
@@ -188,6 +196,8 @@
 				8B5292272BD3774C0022DB9C /* Assets.xcassets in Resources */,
 				8B11BD182BD68E010063A50C /* SigmarOne-Regular.ttf in Resources */,
 				8BA1C0DE2F10000200A1B2C3 /* PrivacyInfo.xcprivacy in Resources */,
+				8BC0FFEE2F30000200A1B2C3 /* Localizable.xcstrings in Resources */,
+				8BC0FFEE2F30000400A1B2C3 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
