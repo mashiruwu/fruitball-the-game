@@ -26,6 +26,7 @@ final class BannerAdViewController: UIViewController {
     private let bannerView = BannerView()
     private var width: CGFloat
     private var loadedWidth: CGFloat?
+    private var canLoad = false
 
     init(width: CGFloat) {
         self.width = width
@@ -52,11 +53,17 @@ final class BannerAdViewController: UIViewController {
             bannerView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             bannerView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         ])
-
+        loadIfPossible()
     }
 
     func update(width: CGFloat, canLoad: Bool) {
         self.width = width
+        self.canLoad = canLoad
+        loadIfPossible()
+    }
+
+    /// SwiftUI can update before the view loads, so both paths end here.
+    private func loadIfPossible() {
         guard canLoad, AdMobConfig.isConfigured, isViewLoaded, loadedWidth != width else { return }
         loadedWidth = width
         bannerView.adSize = currentOrientationAnchoredAdaptiveBanner(width: width)
