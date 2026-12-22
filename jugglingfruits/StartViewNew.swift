@@ -149,9 +149,11 @@ struct JFChip: View {
             Text(verbatim: text)
                 .foregroundStyle(JF.ink)
                 .contentTransition(.numericText())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
-        .jfFont(17, .black)
-        .padding(.horizontal, 14)
+        .jfFont(16, .black)
+        .padding(.horizontal, 11)
         .frame(height: 40)
         .background(.white, in: Capsule())
         .jfShadow()
@@ -197,7 +199,7 @@ struct StartViewNew: View {
             FieldBackground()
 
             VStack(spacing: 0) {
-                HStack(spacing: 10) {
+                HStack(spacing: 6) {
                     JFChip(icon: "trophy.fill", text: "\(best)", tint: JF.coin)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text("Best score: \(best)"))
@@ -211,7 +213,7 @@ struct StartViewNew: View {
                     .accessibilityLabel(Text("Daily missions"))
                     .accessibilityValue(Text(verbatim: "\(missions.doneCount)/\(missions.missions.count)"))
                     .accessibilityAddTraits(.isButton)
-                    Spacer()
+                    Spacer(minLength: 0)
                     if ads.privacyOptionsRequired {
                         Button { ads.presentPrivacyOptions() } label: {
                             Image(systemName: "hand.raised.fill")
@@ -231,7 +233,7 @@ struct StartViewNew: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text("\(store.coins) coins"))
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 16)
                 .padding(.top, 8)
 
                 Spacer(minLength: 10)
