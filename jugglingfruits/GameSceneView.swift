@@ -16,6 +16,7 @@ struct GameSceneView: View {
     @State private var scene: GameScene?
     @State private var showPlayers = false
     @State private var scorePop = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -31,6 +32,7 @@ struct GameSceneView: View {
 
             if model.isPaused {
                 PauseOverlay(onResume: { scene?.setPaused(false) }, onHome: onHome)
+                    .accessibilityElement(children: .contain)
                     .accessibilityAddTraits(.isModal)
                     .transition(.opacity)
             }
@@ -42,6 +44,7 @@ struct GameSceneView: View {
                              onPlayers: { showPlayers = true },
                              onHome: onHome)
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .accessibilityElement(children: .contain)
                     .accessibilityAddTraits(.isModal)
             }
         }
@@ -63,11 +66,14 @@ struct GameSceneView: View {
 
     private var hud: some View {
         VStack(spacing: 0) {
-            if model.phase != .over {
-                BannerAdView(width: 320)
-                    .frame(width: 320, height: 50)
-                    .padding(.top, 4)
-            }
+            // No banner while the fruit is in the air: the whole screen is the kick button there,
+            // and an ad under fast taps invites accidental clicks.
+            BannerAdView(width: 320)
+                .frame(width: 320, height: 50)
+                .padding(.top, 4)
+                .opacity(model.phase == .ready ? 1 : 0)
+                .allowsHitTesting(model.phase == .ready)
+                .accessibilityHidden(model.phase != .ready)
             HStack {
                 Button {
                     scene?.setPaused(true)
@@ -82,7 +88,7 @@ struct GameSceneView: View {
                 .opacity(model.phase == .playing ? 1 : 0)
                 .allowsHitTesting(model.phase == .playing)
                 .accessibilityHidden(model.phase != .playing)
-.accessibilityLabel(Text("Pause"))
+                .accessibilityLabel(Text("Pause"))
                 Spacer()
                 JFChip(icon: "trophy.fill", text: "\(max(model.best, model.score))", tint: JF.coin)
                     .accessibilityElement(children: .ignore)
@@ -99,6 +105,7 @@ struct GameSceneView: View {
                 .contentTransition(.numericText())
                 .opacity(model.phase == .over ? 0 : 1)
                 .onChange(of: model.score) { _ in
+                    guard !reduceMotion else { return }
                     withAnimation(.spring(response: 0.18, dampingFraction: 0.5)) { scorePop = true }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
                         withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { scorePop = false }
@@ -130,6 +137,7 @@ private struct PauseOverlay: View {
     let onResume: () -> Void
     let onHome: () -> Void
     @ObservedObject private var sound = SFX.shared
+    @AccessibilityFocusState private var headingFocused: Bool
 
     var body: some View {
         ZStack {
@@ -139,6 +147,8 @@ private struct PauseOverlay: View {
                     .jfFont(34, .black, relativeTo: .largeTitle)
                     .foregroundStyle(JF.ink)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($headingFocused)
+                    .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { headingFocused = true } }
                 Button(action: onResume) { Label("Resume", systemImage: "play.fill") }
                     .buttonStyle(JFButtonStyle(color: JF.brand))
                 Button(action: onHome) { Label("Home", systemImage: "house.fill") }

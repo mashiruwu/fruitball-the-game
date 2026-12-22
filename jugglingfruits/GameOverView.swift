@@ -19,6 +19,8 @@ struct GameOverView: View {
     @ObservedObject private var store = SkinStore.shared
     @State private var appeared = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var headingFocused: Bool
 
     /// Side by side normally; stacked at accessibility text sizes so labels don't truncate.
     private var buttonRow: AnyLayout {
@@ -41,7 +43,9 @@ struct GameOverView: View {
             }
         }
         .onAppear {
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.6).delay(0.05)) { appeared = true }
+            withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.6).delay(0.05)) { appeared = true }
+            // VoiceOver: move focus to the result instead of leaving it on the covered game.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { headingFocused = true }
             if model.coinsThisRun > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { SFX.shared.play(.coin, volume: 0.7) }
             }
@@ -59,7 +63,7 @@ struct GameOverView: View {
                         .offset(y: appeared ? 0 : -20)
                     if model.isNewBest {
                         Text("NEW BEST!")
-                            .font(.system(size: 15, weight: .black, design: .rounded))
+                            .jfFont(15, .black, relativeTo: .caption)
                             .lineLimit(1)
                             .fixedSize()
                             .foregroundStyle(JF.ink)
@@ -79,10 +83,11 @@ struct GameOverView: View {
                     .multilineTextAlignment(.center)
                     .accessibilityLabel(model.isNewBest ? Text("What a run! New best!") : Text("Splat!"))
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($headingFocused)
 
                 HStack(spacing: 12) {
-                    stat(title: "Score", value: model.score, tint: JF.brand)
-                    stat(title: "Best", value: model.best, tint: JF.grass)
+                    stat(title: "Score", value: model.score, tint: JF.brandText)
+                    stat(title: "Best", value: model.best, tint: JF.grassText)
                 }
 
                 HStack(spacing: 6) {
@@ -92,7 +97,7 @@ struct GameOverView: View {
                         .foregroundStyle(JF.ink)
                     Text("· \(store.coins) total")
                         .jfFont(15, .semibold)
-                        .foregroundStyle(JF.ink.opacity(0.55))
+                        .foregroundStyle(JF.inkSoft)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -118,7 +123,7 @@ struct GameOverView: View {
                                 .jfFont(13, .heavy)
                                 .lineLimit(1)
                                 .fixedSize()
-                                .foregroundStyle(store.coins >= next.price ? JF.grass : JF.ink.opacity(0.55))
+                                .foregroundStyle(store.coins >= next.price ? JF.grassText : JF.inkSoft)
                         }
                         .padding(10)
                         .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -155,7 +160,7 @@ struct GameOverView: View {
                     } label: {
                         Label("Leaderboard", systemImage: "list.number")
                             .jfFont(15, .heavy)
-                            .foregroundStyle(JF.ink.opacity(0.6))
+                            .foregroundStyle(JF.inkSoft)
                             .frame(minHeight: 44)
                     }
                 }
@@ -178,7 +183,7 @@ struct GameOverView: View {
             Text(title)
                 .jfFont(13, .heavy)
                 .textCase(.uppercase)
-                .foregroundStyle(JF.ink.opacity(0.55))
+                .foregroundStyle(JF.inkSoft)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)

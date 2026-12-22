@@ -17,6 +17,11 @@ enum JF {
     static let grass = Color(jf: JFColor.grass)
     static let sky = Color(jf: JFColor.skyTop)
     static let skyLight = Color(jf: JFColor.skyBottom)
+    /// Darker brand and grass for text on white or cream (4.5:1 and up); the bright ones fill shapes.
+    static let brandText = Color(red: 0xC2 / 255, green: 0x41 / 255, blue: 0x0C / 255)
+    static let grassText = Color(red: 0x2E / 255, green: 0x7D / 255, blue: 0x32 / 255)
+    /// Secondary ink: the lightest that still reads at 4.5:1 on cream and white.
+    static let inkSoft = Color(jf: JFColor.ink).opacity(0.7)
 }
 
 extension View {
@@ -173,13 +178,17 @@ struct FieldBackground: View {
 // MARK: - Start screen
 
 struct StartViewNew: View {
-    let gameService = GameService()
+    private let gameService = GameService.shared
+    @ObservedObject private var ads = AdMobManager.shared
     @ObservedObject private var store = SkinStore.shared
     @State private var playing = false
     @State private var showPlayers = false
     @State private var bounce = false
     @State private var best = UserDefaults.standard.integer(forKey: "highscore")
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Short screens (iPhone SE, mini) get a smaller player so nothing is pushed off screen.
+    private var compactHeight: Bool { UIScreen.main.bounds.height < 700 || typeSize.isAccessibilitySize }
 
     var body: some View {
         ZStack {
@@ -191,6 +200,20 @@ struct StartViewNew: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text("Best score: \(best)"))
                     Spacer()
+                    if ads.privacyOptionsRequired {
+                        Button { ads.presentPrivacyOptions() } label: {
+                            Image(systemName: "hand.raised.fill")
+                                .font(.system(size: 16, weight: .black))
+                                .foregroundStyle(JF.ink)
+                                .frame(width: 40, height: 40)
+                                .background(.white, in: Circle())
+                                .jfShadow()
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Privacy settings"))
+                    }
                     SoundToggle()
                     JFChip(coin: true, text: "\(store.coins)")
                         .accessibilityElement(children: .ignore)
@@ -210,7 +233,7 @@ struct StartViewNew: View {
                         Image(uiImage: PlayerArt.preview(store.selected))
                             .resizable()
                             .scaledToFit()
-                            .frame(height: 190)
+                            .frame(height: compactHeight ? 130 : 190)
                         HStack(spacing: 6) {
                             Text(verbatim: store.selected.name)
                             Image(systemName: "chevron.right").font(.system(size: 13, weight: .black))
@@ -264,7 +287,7 @@ struct StartViewNew: View {
             default: break
             }
             #endif
-            if !ScreenshotMode.isOn {
+            if !ScreenshotMode.isOn && !reduceMotion {
                 withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { bounce = true }
             }
             guard !ScreenshotMode.isOn else { return }
@@ -285,15 +308,16 @@ struct StartViewNew: View {
             }
             .padding(.bottom, 14)
             Text(verbatim: "JUGGLING")
-                .font(.system(size: 46, weight: .black, design: .rounded))
+                .font(.system(size: compactHeight ? 38 : 46, weight: .black, design: .rounded))
             Text(verbatim: "FRUITS")
-                .font(.system(size: 62, weight: .black, design: .rounded))
+                .font(.system(size: compactHeight ? 50 : 62, weight: .black, design: .rounded))
                 .foregroundStyle(JF.brand)
         }
         .foregroundStyle(.white)
         .shadow(color: JF.ink.opacity(0.35), radius: 0, x: 0, y: 5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "Juggling Fruits"))
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -313,7 +337,7 @@ struct PlayersView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Every kick earns a coin. Spend them on new players.")
                         .jfFont(15, .semibold)
-                        .foregroundStyle(JF.ink.opacity(0.6))
+                        .foregroundStyle(JF.inkSoft)
 
                     LazyVGrid(columns: columns, spacing: 14) {
                         ForEach(PlayerSkin.roster) { skin in
@@ -323,7 +347,7 @@ struct PlayersView: View {
 
                     Text("Parody players, made for fun. Not affiliated with any real player, club or league.")
                         .jfFont(12, .medium, relativeTo: .footnote)
-                        .foregroundStyle(JF.ink.opacity(0.45))
+                        .foregroundStyle(JF.inkSoft)
                         .padding(.top, 6)
                 }
                 .padding(20)
@@ -341,7 +365,7 @@ struct PlayersView: View {
                 ToolbarItem(placement: .primaryAction) {
                     HStack(spacing: 6) {
                         CoinIcon(size: 18)
-                        Text(verbatim: "\(store.coins)").font(.system(size: 16, weight: .black, design: .rounded)).foregroundStyle(JF.ink)
+                        Text(verbatim: "\(store.coins)").jfFont(16, .black).foregroundStyle(JF.ink)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("\(store.coins) coins"))
@@ -363,6 +387,7 @@ struct PlayersView: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16).padding(.vertical, 10)
                         .background(JF.ink, in: Capsule())
+                        .padding(.horizontal, 20)
                         .padding(.bottom, 24)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
@@ -413,13 +438,13 @@ struct PlayersView: View {
                 Group {
                     if selected {
                         Label("Playing", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(JF.grass)
+                            .foregroundStyle(JF.grassText)
                     } else if owned {
-                        Text("Select").foregroundStyle(JF.brand)
+                        Text("Select").foregroundStyle(JF.brandText)
                     } else {
                         HStack(spacing: 4) {
                             CoinIcon(size: 16)
-                            Text(verbatim: "\(skin.price)").foregroundStyle(affordable ? JF.ink : JF.ink.opacity(0.45))
+                            Text(verbatim: "\(skin.price)").foregroundStyle(affordable ? JF.ink : JF.inkSoft)
                         }
                     }
                 }
@@ -445,11 +470,13 @@ struct PlayersView: View {
         .accessibilityLabel(owned
             ? (selected ? Text("\(skin.name), playing") : Text("\(skin.name), owned"))
             : Text("\(skin.name), \(skin.price) coins"))
-        .accessibilityHint(owned ? Text("Plays with this player") : Text("Buys this player"))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(selected ? Text(verbatim: "") : owned ? Text("Plays with this player") : Text("Buys this player"))
     }
 
     private func show(_ text: String) {
         withAnimation { message = text }
+        UIAccessibility.post(notification: .announcement, argument: text)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
             withAnimation { if message == text { message = nil } }
         }

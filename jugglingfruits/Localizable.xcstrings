@@ -6,13 +6,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ desbloqueado!"
+            "value": "%@ entrou no seu time!"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡%@ desbloqueado!"
+            "value": "¡%@ se une a tu equipo!"
           }
         }
       }
@@ -110,13 +110,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@, já é seu"
+            "value": "%@, no seu time"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@, ya es tuyo"
+            "value": "%@, en tu equipo"
           }
         }
       }
@@ -500,7 +500,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continuar (ver anúncio)"
+            "value": "Continuar (assistir anúncio)"
           }
         },
         "es": {
@@ -516,7 +516,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada embaixadinha vale uma moeda. Troque por novos jogadores."
+            "value": "Cada embaixadinha vale uma moeda. Junte e libere novos jogadores."
           }
         },
         "es": {
@@ -962,7 +962,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ranking"
+            "value": "Clasificación"
           }
         }
       }
@@ -1122,7 +1122,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca en cualquier lugar para patear"
+            "value": "Toca la pantalla para dar un toque"
           }
         }
       }
@@ -1138,7 +1138,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Toca la pantalla para patear!"
+            "value": "¡Toca la pantalla para dar toques!"
           }
         }
       }
@@ -1164,7 +1164,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desbloquear %@ agora"
+            "value": "Liberar %@ agora"
           }
         },
         "es": {
@@ -1186,7 +1186,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Desbloquea!"
+            "value": "¡Desbloquear!"
           }
         }
       }
@@ -1212,13 +1212,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Que partida!"
+            "value": "Que sequência!"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Qué partida!"
+            "value": "¡Qué racha!"
           }
         }
       }
@@ -1293,6 +1293,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Privacy settings": {
+      "comment": "Button that reopens the ad consent form",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurações de privacidade"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes de privacidad"
           }
         }
       }
