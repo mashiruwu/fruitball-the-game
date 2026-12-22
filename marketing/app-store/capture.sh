@@ -43,6 +43,7 @@ for lang in "${list[@]}"; do
       players)  extra=(-highscore 97 -selectedSkin dentinho) ;;
       fruit)    extra=(-highscore 97 -selectedSkin rolando) ;;
       gameover) extra=(-highscore 97 -selectedSkin neymer) ;;
+      *) echo "unknown shot: $shot" >&2; exit 1 ;;
     esac
     xcrun simctl terminate "$sim" "$bundle" 2>/dev/null || true
     xcrun simctl uninstall "$sim" "$bundle" 2>/dev/null || true

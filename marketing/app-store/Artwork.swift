@@ -262,6 +262,7 @@ struct Compose {
 
     @MainActor static func main() throws {
         let arguments = CommandLine.arguments // content.json, screens dir, out dir
+        guard arguments.count == 4 else { print("usage: compose <content.json> <screens-dir> <out-dir>"); exit(2) }
         let all = try JSONDecoder().decode([String: Content].self, from: Data(contentsOf: URL(fileURLWithPath: arguments[1])))
         for (language, content) in all.sorted(by: { $0.key < $1.key }) {
             for (index, item) in Theme.shots.enumerated() {
