@@ -23,10 +23,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             application,
             didFinishLaunchingWithOptions: launchOptions
         )
-        Task { @MainActor in
-            AdMobManager.shared.start()
-        }
-
         return true
     }
 
@@ -64,13 +60,14 @@ struct jugglingfruitsApp: App {
         WindowGroup {
             StartViewNew().onChange(of: scenePhase) { newValue in
                 if newValue == .active {
-                    requestDataPermission()
+                    // Consent form first, then the tracking prompt, then ads.
+                    AdMobManager.shared.startWhenReady(beforeStarting: requestDataPermission)
                 }
             }
         }
     }
     
-    func requestDataPermission() {
+    func requestDataPermission(completion: @escaping () -> Void) {
 
                 ATTrackingManager.requestTrackingAuthorization(completionHandler: { status in
                     switch status {
@@ -98,6 +95,7 @@ struct jugglingfruitsApp: App {
                     @unknown default:
                         print("Unknown")
                     }
+                    completion()
                 })
           
         }

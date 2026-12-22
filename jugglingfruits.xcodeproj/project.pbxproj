@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		8BA1C0DE2F10000200A1B2C3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 8BA1C0DE2F10000100A1B2C3 /* PrivacyInfo.xcprivacy */; };
 		8B11BD182BD68E010063A50C /* SigmarOne-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8B11BD172BD68E010063A50C /* SigmarOne-Regular.ttf */; };
 		8B11BD1E2BD6E5AA0063A50C /* FacebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8B11BD1D2BD6E5AA0063A50C /* FacebookCore */; };
 		8B11BD242BD7F9580063A50C /* AdSupport.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8B11BD232BD7F9580063A50C /* AdSupport.framework */; };
@@ -41,6 +42,7 @@
 		8B5292352BD3B09B0022DB9C /* GameOverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameOverView.swift; sourceTree = "<group>"; };
 		8B5292372BD3B0AB0022DB9C /* StartViewNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartViewNew.swift; sourceTree = "<group>"; };
 		8B5292392BD3B0C10022DB9C /* GameService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameService.swift; sourceTree = "<group>"; };
+		8BA1C0DE2F10000100A1B2C3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		8B52923F2BD3B31A0022DB9C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		8B5292412BD3BDF60022DB9C /* jugglingfruits.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = jugglingfruits.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -91,6 +93,7 @@
 			children = (
 				8B5292412BD3BDF60022DB9C /* jugglingfruits.entitlements */,
 				8B52923F2BD3B31A0022DB9C /* Info.plist */,
+				8BA1C0DE2F10000100A1B2C3 /* PrivacyInfo.xcprivacy */,
 				8B21AD012F0000010063A50C /* AdMobConfig.swift */,
 				8B21AD022F0000020063A50C /* AdMobManager.swift */,
 				8B21AD002F0000000063A50C /* BannerAdView.swift */,
@@ -184,6 +187,7 @@
 				8B52922A2BD3774C0022DB9C /* Preview Assets.xcassets in Resources */,
 				8B5292272BD3774C0022DB9C /* Assets.xcassets in Resources */,
 				8B11BD182BD68E010063A50C /* SigmarOne-Regular.ttf in Resources */,
+				8BA1C0DE2F10000200A1B2C3 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -352,7 +356,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0;
+				MARKETING_VERSION = 2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.candidohdiego.fruitball;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -387,7 +391,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0;
+				MARKETING_VERSION = 2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.candidohdiego.fruitball;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

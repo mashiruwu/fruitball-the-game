@@ -5,6 +5,7 @@
 
 import GoogleMobileAds
 import SwiftUI
+import UserMessagingPlatform
 
 @MainActor
 final class AdMobManager: NSObject, ObservableObject {
@@ -20,13 +21,65 @@ final class AdMobManager: NSObject, ObservableObject {
         super.init()
     }
 
-    func start() {
+    private var hasStartedSDK = false
+    private var isPreparing = false
+    private var consentLookupFailed = false
+
+    /// Runs the ad setup once per launch, in the order Google and Apple expect:
+    /// 1. consent form (UMP) where the law requires it (EEA, UK, some US states)
+    /// 2. `beforeStarting`, used for the App Tracking Transparency prompt
+    /// 3. Mobile Ads SDK start and the first ad loads, only if consent allows ads
+    ///
+    /// Call it when the app becomes active; repeated calls are ignored while it runs
+    /// or after the SDK has started.
+    func startWhenReady(beforeStarting: @escaping (@escaping () -> Void) -> Void = { $0() }) {
         guard AdMobConfig.isConfigured else {
             print("AdMob App ID is missing. Replace GADApplicationIdentifier in Info.plist before loading ads.")
             return
         }
+        guard !hasStartedSDK, !isPreparing else { return }
+        isPreparing = true
+
+        gatherConsent { [weak self] in
+            beforeStarting {
+                Task { @MainActor in
+                    self?.startSDKIfAllowed()
+                }
+            }
+        }
+    }
+
+    private func gatherConsent(completion: @escaping () -> Void) {
+        ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { error in
+            if let error {
+                // Usually means no consent message is published in AdMob (Privacy & messaging).
+                // Fall back to the pre-consent behavior so ads keep working.
+                print("Consent info update failed: \(error.localizedDescription)")
+                Task { @MainActor [weak self] in
+                    self?.consentLookupFailed = true
+                    completion()
+                }
+                return
+            }
+
+            Task { @MainActor in
+                ConsentForm.loadAndPresentIfRequired(from: nil) { formError in
+                    if let formError {
+                        print("Consent form failed: \(formError.localizedDescription)")
+                    }
+                    Task { @MainActor in completion() }
+                }
+            }
+        }
+    }
+
+    private func startSDKIfAllowed() {
+        isPreparing = false
+        guard consentAllowsAds, !hasStartedSDK else { return }
+        hasStartedSDK = true
 
         MobileAds.shared.start { [weak self] _ in
+            print("Mobile Ads SDK started")
             Task { @MainActor in
                 self?.loadInterstitial()
                 self?.loadRewarded()
@@ -34,8 +87,16 @@ final class AdMobManager: NSObject, ObservableObject {
         }
     }
 
+    private var consentAllowsAds: Bool {
+        ConsentInformation.shared.canRequestAds || consentLookupFailed
+    }
+
+    private var canLoadAds: Bool {
+        AdMobConfig.isConfigured && hasStartedSDK && consentAllowsAds
+    }
+
     func showInterstitialAfterGameOverIfNeeded() {
-        guard AdMobConfig.isConfigured else { return }
+        guard canLoadAds else { return }
 
         gameOverCount += 1
         guard gameOverCount % 3 == 0 else { return }
@@ -50,7 +111,7 @@ final class AdMobManager: NSObject, ObservableObject {
     }
 
     func showRewardedContinue(onReward: @escaping () -> Void) {
-        guard AdMobConfig.isConfigured else { return }
+        guard canLoadAds else { return }
         guard let rootViewController, let rewardedAd else {
             loadRewarded()
             return
@@ -65,7 +126,7 @@ final class AdMobManager: NSObject, ObservableObject {
     }
 
     func loadInterstitial() {
-        guard AdMobConfig.isConfigured else { return }
+        guard canLoadAds else { return }
 
         InterstitialAd.load(
             with: AdMobConfig.interstitialAdUnitID,
@@ -77,13 +138,14 @@ final class AdMobManager: NSObject, ObservableObject {
                     return
                 }
 
+                print("Interstitial ad loaded")
                 self?.interstitialAd = ad
             }
         }
     }
 
     func loadRewarded() {
-        guard AdMobConfig.isConfigured else { return }
+        guard canLoadAds else { return }
 
         RewardedAd.load(
             with: AdMobConfig.rewardedAdUnitID,
