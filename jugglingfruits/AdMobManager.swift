@@ -19,14 +19,14 @@ final class AdMobManager: NSObject, ObservableObject, FullScreenContentDelegate 
 
     private var interstitialAd: InterstitialAd?
     private var rewardedAd: RewardedAd?
-    private var gameOverCount = 0
+    private var gameOversSinceInterstitial = 0
     /// When the last full-screen ad closed; interstitials keep a gap after any full-screen ad.
     private var lastFullScreenAdDate: Date?
     private var rewardedRetry = 0
     private var interstitialRetry = 0
     private static let interstitialGap: TimeInterval = 90
-    /// No interstitials until this many game overs in a session: the first runs stay ad-free.
-    private static let firstInterstitialAfter = 3
+    /// One interstitial for this many game overs; the first runs of a session stay ad-free.
+    private static let gameOversPerInterstitial = 3
 
     private override init() {
         super.init()
@@ -133,11 +133,11 @@ final class AdMobManager: NSObject, ObservableObject, FullScreenContentDelegate 
         AdMobConfig.isConfigured && hasStartedSDK && consentAllowsAds
     }
 
-    func showInterstitialAfterGameOverIfNeeded() {
-        guard canLoadAds else { return }
+    func countGameOver() { gameOversSinceInterstitial += 1 }
 
-        gameOverCount += 1
-        guard gameOverCount >= Self.firstInterstitialAfter, gameOverCount % 3 == 0 else { return }
+    /// Called when the player asks for a new run, never over the result card or its Continue offer.
+    func showInterstitialIfDue() {
+        guard canLoadAds, gameOversSinceInterstitial >= Self.gameOversPerInterstitial else { return }
         // Never right after another full-screen ad (a rewarded continue, say).
         if let last = lastFullScreenAdDate, Date().timeIntervalSince(last) < Self.interstitialGap { return }
         guard let rootViewController, let interstitialAd,
@@ -146,6 +146,7 @@ final class AdMobManager: NSObject, ObservableObject, FullScreenContentDelegate 
             return
         }
 
+        gameOversSinceInterstitial = 0
         interstitialAd.present(from: rootViewController)
         self.interstitialAd = nil
         loadInterstitial()

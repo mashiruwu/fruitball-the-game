@@ -793,6 +793,8 @@ final class GameModel: ObservableObject {
     @Published var coinsThisRun = 0
     @Published var isNewBest = false
     @Published var isPaused = false
+    /// 3, 2, 1 after Resume, so the fruit never drops the instant the pause closes.
+    @Published var countdown: Int?
     @Published var fruit: FruitKind = .orange
     @Published var usedContinue = false
     /// Coins of this run already added to the wallet (a rewarded continue ends the run twice).
@@ -833,6 +835,7 @@ final class GameModel: ObservableObject {
         isNewBest = false
         usedContinue = false
         fruit = .orange
+        countdown = nil
         phase = .ready
     }
 }
@@ -1034,6 +1037,7 @@ final class GameScene: SKScene {
     }
 
     func restart() {
+        setPaused(false)
         if skin != SkinStore.shared.selected {
             skin = SkinStore.shared.selected
             buildPlayer()
@@ -1047,9 +1051,40 @@ final class GameScene: SKScene {
         resetForReady(keepScore: true)
     }
 
+    /// The game is stopped: paused or counting down. SpriteKit clears `isPaused` by itself when the
+    /// app comes back to the front, so the rules look at the model and never at that flag alone.
+    private var isHalted: Bool { isPaused || model.isPaused || model.countdown != nil }
+
     func setPaused(_ paused: Bool) {
-        isPaused = paused
+        countdown?.cancel()
+        model.countdown = nil
         model.isPaused = paused
+        setHalted(paused)
+    }
+
+    private var countdown: Task<Void, Never>?
+
+    /// Closes the pause and gives a 3, 2, 1 before the fruit moves again.
+    func resume() {
+        guard model.phase == .playing else { return setPaused(false) }
+        countdown?.cancel()
+        model.countdown = 3
+        model.isPaused = false
+        countdown = Task { @MainActor [weak self] in
+            for n in [3, 2, 1] {
+                guard !Task.isCancelled else { return }
+                self?.model.countdown = n
+                SFX.shared.play(.tap)
+                try? await Task.sleep(nanoseconds: 600_000_000)
+                if Task.isCancelled { return }
+            }
+            self?.setPaused(false)
+        }
+    }
+
+    private func setHalted(_ halted: Bool) {
+        isPaused = halted
+        physicsWorld.speed = halted ? 0 : 1
     }
 
     // MARK: Input
@@ -1059,7 +1094,7 @@ final class GameScene: SKScene {
     }
 
     private func tap() {
-        guard !isPaused else { return }
+        guard !isHalted else { return }
         switch model.phase {
         case .ready:
             fruitNode.removeAction(forKey: "bob")
@@ -1106,7 +1141,7 @@ final class GameScene: SKScene {
     /// SpriteKit has just moved the fruit. Walk it along that path in small steps, together with the
     /// limbs, so it never passes through or sinks into the player however fast the kick is.
     override func didSimulatePhysics() {
-        guard model.phase == .playing, !isPaused, let leg, let rig = body, let physics = fruitNode.physicsBody else { return }
+        guard model.phase == .playing, !isHalted, let leg, let rig = body, let physics = fruitNode.physicsBody else { return }
         #if DEBUG
         guard !frozen else { return }
         #endif
@@ -1314,14 +1349,19 @@ final class GameScene: SKScene {
 
     override func update(_ currentTime: TimeInterval) {
         // Game clock follows the scene speed, so slow motion slows every timer too.
-        if let last = lastRealTime, !isPaused { now += min(currentTime - last, 0.1) * Double(speed) }
+        var step: Double = 0
+        if let last = lastRealTime, !isHalted { step = min(currentTime - last, 0.1) * Double(speed) }
+        now += step
         lastRealTime = currentTime
-        guard !isPaused else { return }
+        guard !isHalted else {
+            if !isPaused { setHalted(true) } // SpriteKit resumed the scene behind the pause card.
+            return
+        }
         #if DEBUG
         guard !frozen else { return }
         #endif
         if let leg {
-            stepUnderFruit()
+            stepUnderFruit(dt: CGFloat(min(step, 1.0 / 20)))
             leg.update(time: now)
             followWithCamera()
             body?.update(dt: CGFloat(max(0, min(now - lastBodyTime, 1.0 / 30))), fruit: fruitNode.position, stepSpeed: stepSpeed)
@@ -1350,7 +1390,7 @@ final class GameScene: SKScene {
 
     /// The player shuffles toward where the fruit will come down. The fruit's flight stays
     /// untouched; this is the only help, and it has a top speed, so wild kicks still get away.
-    private func stepUnderFruit() {
+    private func stepUnderFruit(dt: CGFloat) {
         guard let body = fruitNode.physicsBody else { return }
         var target = homeX
         if model.phase == .playing && body.velocity.dy < 200 || model.phase == .playing && fruitNode.position.y > groundY + 200 {
@@ -1364,7 +1404,6 @@ final class GameScene: SKScene {
             target = fruitNode.position.x + body.velocity.dx * t - (44 + correction)
         }
         target = max(homeX - roam, min(homeX + roam, target))
-        let dt: CGFloat = 1.0 / 60
         let desired = max(-300, min(300, (target - hip.x) * 6))
         stepSpeed += (desired - stepSpeed) * min(1, 12 * dt)
         if abs(target - hip.x) < 1 && abs(stepSpeed) < 5 { stepSpeed = 0; return }
@@ -1556,16 +1595,19 @@ enum BackgroundArt {
             // Stadium stand with a crowd
             let standTop = horizon - 150
             UIColor(hex: 0x3B3F6B).setFill()
-            UIBezierPath(roundedRect: CGRect(x: -20, y: standTop, width: w + 40, height: 110), cornerRadius: 24).fill()
+            UIBezierPath(roundedRect: CGRect(x: -30, y: standTop, width: w + 60, height: 110), cornerRadius: 24).fill()
             var seed: UInt64 = 7
             func rand() -> CGFloat { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return CGFloat(seed >> 33) / CGFloat(UInt32.max) }
+            // Everything here repeats side by side, so rows wrap from the right edge to the left one.
+            let seat = w / 28
             for row in 0..<5 {
                 let y = standTop + 14 + CGFloat(row) * 18
-                var x: CGFloat = 6 + CGFloat(row % 2) * 7
-                while x < w {
+                for column in 0..<28 {
+                    let x = 3 + (CGFloat(column) + CGFloat(row % 2) / 2) * seat
                     JFColor.crowd[Int(rand() * CGFloat(JFColor.crowd.count)) % JFColor.crowd.count].setFill()
-                    UIBezierPath(ovalIn: CGRect(x: x, y: y + rand() * 3, width: 10, height: 10)).fill()
-                    x += 14
+                    let dot = CGRect(x: x, y: y + rand() * 3, width: 10, height: 10)
+                    UIBezierPath(ovalIn: dot).fill()
+                    if dot.maxX > w { UIBezierPath(ovalIn: dot.offsetBy(dx: -w, dy: 0)).fill() }
                 }
             }
             // Ad boards
@@ -1578,7 +1620,7 @@ enum BackgroundArt {
             JFColor.hillFar.setFill()
             let far = UIBezierPath()
             far.move(to: CGPoint(x: 0, y: horizon - 20))
-            far.addQuadCurve(to: CGPoint(x: w, y: horizon - 24), controlPoint: CGPoint(x: w * 0.5, y: horizon - 40))
+            far.addQuadCurve(to: CGPoint(x: w, y: horizon - 20), controlPoint: CGPoint(x: w * 0.5, y: horizon - 40))
             far.addLine(to: CGPoint(x: w, y: horizon)); far.addLine(to: CGPoint(x: 0, y: horizon)); far.close()
             far.fill()
             // Grass with mowing stripes
