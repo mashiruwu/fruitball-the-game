@@ -98,7 +98,7 @@ struct GameSceneView: View {
         .onAppear {
             guard scene == nil else { return }
             let screen = UIScreen.main.bounds.size
-            let width: CGFloat = 390
+            let width: CGFloat = 288 // the 2.1 scene width
             let newScene = GameScene(size: CGSize(width: width, height: (width * screen.height / screen.width).rounded()), model: model)
             scene = newScene
         }

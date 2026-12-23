@@ -2,8 +2,8 @@
 //  GameScene.swift
 //
 //  Created by Diego Henrick on 19/03/24.
-//  Redesigned in 3.0: vector art drawn in code, a jointed kicking leg,
-//  aimed kicks, players you can unlock.
+//  3.0 art drawn in code on top of the 2.1 game: same leg, same physics,
+//  players you can unlock as skins.
 //
 
 import SpriteKit
@@ -842,44 +842,48 @@ final class GameModel: ObservableObject {
 
 // MARK: - Scene
 
-final class GameScene: SKScene {
+/// The 2.1 game, unchanged in how it plays: one big leg pinned at the hip on the left edge,
+/// a tap swings it up at 5 rad/s between 0.5 and 2 rad, and any touch sends the fruit up at 400.
+/// Gravity is SpriteKit's -9.8. Only the art (drawn in code, tinted by the player you pick),
+/// the sounds and the SwiftUI HUD are from 3.0.
+final class GameScene: SKScene, SKPhysicsContactDelegate {
     private enum Category {
         static let fruit: UInt32 = 1 << 0
-        static let wall: UInt32 = 1 << 2
+        static let leg: UInt32 = 1 << 1
+    }
+
+    /// The 2.1 layout, in its 288-point-wide scene. Only the width is fixed; taller phones see more sky.
+    private enum Classic {
+        static let legSize = CGSize(width: 105.6, height: 456)
+        static let legPosition = CGPoint(x: 0, y: 200)
+        static let restRotation: CGFloat = 1
+        static let swingSpeed: CGFloat = 5
+        static let minRotation: CGFloat = 0.5
+        static let maxRotation: CGFloat = 2
+        static let kickSpeed: CGFloat = 400
+        /// Where the fruit waits for the first tap (2.1 on a 390 x 844 iPhone).
+        static let fruitStart = CGPoint(x: 175, y: 544)
+        /// 2.1 ended the run once the fruit fell 1.3 scene heights below the bottom.
+        static let lostBelow: CGFloat = -1.3 * 512
+        /// The fruit must climb 20 % above the height of the touch to score.
+        static let scoreClimb: CGFloat = 1.2
+        /// Fruits are drawn with their longest side 56 points.
+        static let fruitMaxSide: CGFloat = 56
     }
 
     let model: GameModel
     private var skin: PlayerSkin
 
-    private var groundY: CGFloat = 0
-    private var hip: CGPoint = .zero
-    /// Where kicks aim to bring the fruit back down: just in front of the resting foot.
-    /// Where the fruit should fall to be kicked: over the raised thigh. Follows the player.
-    private var zoneX: CGFloat { hip.x + 44 }
-    private var homeX: CGFloat = 0
-    private var stepSpeed: CGFloat = 0
-    private var ceilingY: CGFloat = 0
-
-    private let world = SKNode()
+    private let leg = SKSpriteNode()
     private let fruitNode = SKSpriteNode()
-    private let shadow = SKShapeNode(ellipseOf: CGSize(width: 46, height: 10))
-    private var body: BodyRig?
-    /// The fruit's picture, on a squash node so impacts can squash it along the hit direction.
-    private let fruitSquash = SKNode()
-    private let fruitArt = SKSpriteNode()
-    private var lastBodyTime: TimeInterval = 0
-    private var leg: LegRig?
-    private let walls = SKNode()
     private var clouds: [SKSpriteNode] = []
-    /// Follows the player so the torso always leaves the screen on the left.
-    private let cam = SKCameraNode()
-    /// How far the player can shuffle from the start, either way.
-    private var roam: CGFloat { size.width * 5 }
 
-    private var lastTapTime: TimeInterval = -10
-    private var lastKickTime: TimeInterval = -10
+    private var touch = false
+    private var heightInTouch: CGFloat = 0
+    /// The last touch was with the boot: that kick counts as PERFECT when it scores.
+    private var bootTouch = false
     private var now: TimeInterval = 0
-    private var gravityScale: CGFloat = 1
+    private var lastTouchFeedback: TimeInterval = -10
 
     init(size: CGSize, model: GameModel) {
         self.model = model
@@ -892,16 +896,13 @@ final class GameScene: SKScene {
     required init?(coder aDecoder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func didMove(to view: SKView) {
-        guard world.parent == nil else { return }
-        groundY = (size.height * 0.2).rounded()
-        hip = CGPoint(x: (size.width * 0.34).rounded(), y: groundY + PlayerArt.hipHeight)
-        homeX = hip.x
-        ceilingY = size.height - 200
-        addChild(world)
+        guard leg.parent == nil else { return }
+        physicsWorld.gravity = CGVector(dx: 0, dy: -9.8)
+        physicsWorld.contactDelegate = self
         buildBackground()
-        buildPlayer()
-        buildFruit()
-        addWalls()
+        buildLeg()
+        fruitNode.zPosition = 1
+        addChild(fruitNode)
         resetForReady(keepScore: false)
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-slowmo") { speed = 0.15; physicsWorld.speed = 0.15 }
@@ -917,135 +918,117 @@ final class GameScene: SKScene {
 
     // MARK: Building
 
-    private func buildBackground() {
-        camera = cam
-        cam.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        addChild(cam)
-        // Sky and sun stay put with the camera; the stadium scrolls as the player moves.
-        let sky = SKSpriteNode(texture: SKTexture(image: BackgroundArt.sky(size: size)))
-        sky.zPosition = -20
-        cam.addChild(sky)
-        let stadium = SKTexture(image: BackgroundArt.image(size: size, groundY: groundY))
-        for i in -7...8 {
-            let tile = SKSpriteNode(texture: stadium)
-            tile.anchorPoint = .zero
-            tile.position = CGPoint(x: CGFloat(i) * size.width, y: 0)
-            tile.zPosition = -10
-            world.addChild(tile)
-        }
+    private var groundY: CGFloat { 64 }
 
-        for i in 0..<24 {
+    private func buildBackground() {
+        let sky = SKSpriteNode(texture: SKTexture(image: BackgroundArt.sky(size: size)))
+        sky.anchorPoint = .zero
+        sky.zPosition = -20
+        addChild(sky)
+        let stadium = SKSpriteNode(texture: SKTexture(image: BackgroundArt.image(size: size, groundY: groundY)))
+        stadium.anchorPoint = .zero
+        stadium.zPosition = -10
+        addChild(stadium)
+        for i in 0..<4 {
             let cloud = SKSpriteNode(texture: SKTexture(image: BackgroundArt.cloud()))
-            // Kept below the score and at a modest size, so the white digits never sit on white.
-            cloud.position = CGPoint(x: -roam + CGFloat(i) * size.width * 0.5, y: size.height * (0.44 + CGFloat(i % 2) * 0.07))
+            cloud.position = CGPoint(x: CGFloat(i) * size.width * 0.4, y: size.height * (0.5 + CGFloat(i % 2) * 0.08))
             cloud.zPosition = -9
             cloud.alpha = 0.95
-            cloud.setScale(0.8 + CGFloat(i % 4) * 0.2)
-            world.addChild(cloud)
+            cloud.setScale(0.55 + CGFloat(i % 3) * 0.12)
+            addChild(cloud)
             clouds.append(cloud)
         }
-
-        shadow.fillColor = UIColor(white: 0, alpha: 0.18)
-        shadow.strokeColor = .clear
-        shadow.zPosition = -1
-        world.addChild(shadow)
     }
 
-    private func buildPlayer() {
-        body?.detach()
-        let newBody = BodyRig(skin: skin, hip: hip, groundY: groundY)
-        newBody.attach(to: world)
-        body = newBody
-
-        leg?.detach()
-        let rig = LegRig(skin: skin, hip: hip)
-        rig.attach(to: world)
-        leg = rig
-    }
-
-    private func buildFruit() {
-        fruitNode.zPosition = 3
-        fruitNode.color = .clear
-        fruitSquash.addChild(fruitArt)
-        fruitNode.addChild(fruitSquash)
-        world.addChild(fruitNode)
-        applyFruit(.orange, keepMotion: false)
+    /// The 2.1 leg: a sprite pinned at its centre (inside the shorts), with a body traced from its outline.
+    private func buildLeg() {
+        let texture = SKTexture(image: LegArt.image(skin))
+        leg.texture = texture
+        leg.size = Classic.legSize
+        leg.position = Classic.legPosition
+        // The physics outline is the 2.1 leg picture itself ("legShape", never drawn), so the leg
+        // swings, blocks and throws the fruit exactly as before; the art on top only follows its shape.
+        let body = SKPhysicsBody(texture: SKTexture(imageNamed: "legShape"), size: Classic.legSize)
+        body.affectedByGravity = false
+        body.pinned = true
+        body.allowsRotation = true
+        body.isDynamic = true
+        body.mass = 5
+        body.friction = 0.2
+        body.restitution = 0.2
+        body.linearDamping = 0.1
+        body.angularDamping = 0.1
+        body.categoryBitMask = Category.leg
+        leg.physicsBody = body
+        leg.zRotation = Classic.restRotation
+        if leg.parent == nil { addChild(leg) }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-showLegShape"), leg.childNode(withName: "shape") == nil {
+            let shape = SKSpriteNode(imageNamed: "legShape")
+            shape.name = "shape"
+            shape.size = Classic.legSize
+            shape.color = .magenta
+            shape.colorBlendFactor = 1
+            shape.alpha = 0.45
+            shape.zPosition = 0.1
+            leg.addChild(shape)
+        }
+        #endif
     }
 
     private func applyFruit(_ kind: FruitKind, keepMotion: Bool) {
-        let velocity = fruitNode.physicsBody?.velocity ?? .zero
-        let spin = fruitNode.physicsBody?.angularVelocity ?? 0
-        let gravity = fruitNode.physicsBody?.affectedByGravity ?? false
-        let texture = SKTexture(image: kind.image())
-        let fruitSize = CGSize(width: kind.size, height: kind.size)
-        fruitArt.texture = texture
-        fruitArt.size = fruitSize
-        // SpriteKit moves the fruit and keeps it inside the walls; `didSimulatePhysics` handles the player.
-        let body = SKPhysicsBody(circleOfRadius: kind.size * 0.45)
-        let m = kind.material
-        body.mass = m.mass
-        body.restitution = m.bounce
-        body.friction = m.friction
-        body.angularDamping = m.spinDamping
-        body.linearDamping = 0.02
+        let old = fruitNode.physicsBody
+        let shape = FruitShape.of(kind, maxSide: Classic.fruitMaxSide)
+        fruitNode.texture = SKTexture(image: kind.image())
+        fruitNode.size = CGSize(width: shape.side, height: shape.side)
+        let body = shape.body()
+        body.allowsRotation = true
+        body.affectedByGravity = old?.affectedByGravity ?? false
         body.categoryBitMask = Category.fruit
-        body.collisionBitMask = Category.wall
-        body.affectedByGravity = gravity
-        if keepMotion { body.velocity = velocity; body.angularVelocity = spin }
+        body.collisionBitMask = Category.leg
+        body.contactTestBitMask = Category.leg
+        if keepMotion, let old {
+            body.velocity = old.velocity
+            body.angularVelocity = old.angularVelocity
+        }
         fruitNode.physicsBody = body
         model.fruit = kind
     }
 
-    private func addWalls() {
-        walls.physicsBody = SKPhysicsBody(edgeLoopFrom: CGRect(x: -roam - size.width * 0.4, y: -2000, width: size.width * 1.8 + roam * 2, height: 5000))
-        walls.physicsBody?.categoryBitMask = Category.wall
-        walls.physicsBody?.collisionBitMask = 0
-        walls.physicsBody?.restitution = 0.5
-        walls.physicsBody?.friction = 0
-        world.addChild(walls)
-    }
-
     // MARK: Flow
 
-    /// Fruit floats above the foot until the first tap.
+    /// The fruit hangs where 2.1 put it until the first tap.
     private func resetForReady(keepScore: Bool) {
         if !keepScore { model.resetRun() } else { model.phase = .ready }
-        // Reset scale before sizing: `size` is the scaled size, so a squashed fruit would stay squashed.
+        touch = false
+        heightInTouch = 0
+        bootTouch = false
         fruitNode.removeAllActions()
         fruitNode.setScale(1)
-        fruitNode.zRotation = 0
         fruitNode.alpha = 1
-        movePlayer(to: homeX)
-        cam.position.x = size.width / 2
-        stepSpeed = 0
-        body?.plantFoot()
-        bodyBefore = []
-        isBehind = false
-        fruitNode.zPosition = 3
-        fruitSquash.removeAllActions()
-        fruitSquash.setScale(1)
-        let kind = FruitKind.forScore(model.score)
-        applyFruit(kind, keepMotion: false)
+        fruitNode.zRotation = 0
+        fruitNode.position = Classic.fruitStart
+        applyFruit(FruitKind.forScore(model.score), keepMotion: false)
         fruitNode.physicsBody?.affectedByGravity = false
-        fruitNode.physicsBody?.velocity = .zero
-        fruitNode.position = CGPoint(x: zoneX, y: groundY + 300)
-        fruitNode.removeAllActions()
-        let bob = SKAction.sequence([.moveBy(x: 0, y: 10, duration: 0.6), .moveBy(x: 0, y: -10, duration: 0.6)])
-        bob.timingMode = .easeInEaseOut
-        fruitNode.run(.repeatForever(bob), withKey: "bob")
-        physicsWorld.gravity = CGVector(dx: 0, dy: -5.0)
+        relaxLeg()
+    }
+
+    private func relaxLeg() {
+        leg.physicsBody?.angularVelocity = 0
+        leg.physicsBody?.velocity = .zero
+        leg.zRotation = Classic.restRotation
     }
 
     func restart() {
         setPaused(false)
         if skin != SkinStore.shared.selected {
             skin = SkinStore.shared.selected
-            buildPlayer()
+            buildLeg()
         }
         resetForReady(keepScore: false)
     }
 
-    /// After a rewarded ad: same score, fruit back above the foot.
+    /// After a rewarded ad: same score, fruit back at the start.
     func continueRun() {
         model.usedContinue = true
         resetForReady(keepScore: true)
@@ -1085,270 +1068,58 @@ final class GameScene: SKScene {
     private func setHalted(_ halted: Bool) {
         isPaused = halted
         physicsWorld.speed = halted ? 0 : 1
+        if halted { relaxLeg() }
     }
 
     // MARK: Input
 
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        tap()
-    }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { press() }
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { release() }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { release() }
 
-    private func tap() {
-        guard !isHalted else { return }
-        switch model.phase {
-        case .ready:
-            fruitNode.removeAction(forKey: "bob")
-            fruitNode.physicsBody?.affectedByGravity = true
-            model.phase = .playing
-            kick()
-        case .playing:
-            kick()
-        case .over:
-            break
-        }
-    }
-
-    private func kick() {
-        lastTapTime = now
+    /// Finger down: the leg swings up and, on the first tap, the fruit starts to fall.
+    private func press() {
+        guard !isHalted, model.phase != .over else { return }
         #if DEBUG
         guard !frozen else { return }
         #endif
-        body?.react()
-        leg?.kick(at: now)
+        if model.phase == .ready { model.phase = .playing }
+        leg.physicsBody?.angularVelocity = Classic.swingSpeed
+        fruitNode.physicsBody?.affectedByGravity = true
+    }
+
+    /// Finger up: the leg snaps back to rest.
+    private func release() {
+        #if DEBUG
+        guard !frozen else { return }
+        #endif
+        relaxLeg()
     }
 
     // MARK: Contact
 
-    private var lastHitTime: TimeInterval = -10
-    /// Where the fruit was before this frame's physics, to sweep it along its path.
-    private var fruitBefore: CGPoint = .zero
-    private var bodyBefore: [Limb] = []
-    /// The fruit went past the player's back: it is drawn behind them and can come out the other side.
-    private var isBehind = false
-    /// Deepest overlap left on screen, for the debug log.
-    private var worstOverlap: CGFloat = 0
-
-    private struct Contact {
-        let limb: Limb
-        let isKickingLeg: Bool
-        /// Position along the limb, 0 at its start and 1 at its end.
-        let u: CGFloat
-        let normal: CGVector
-        let point: CGPoint
-        let depth: CGFloat
-    }
-
-    /// SpriteKit has just moved the fruit. Walk it along that path in small steps, together with the
-    /// limbs, so it never passes through or sinks into the player however fast the kick is.
-    override func didSimulatePhysics() {
-        guard model.phase == .playing, !isHalted, let leg, let rig = body, let physics = fruitNode.physicsBody else { return }
+    func didBegin(_ contact: SKPhysicsContact) {
+        guard model.phase == .playing, let body = fruitNode.physicsBody else { return }
+        body.velocity.dy = Classic.kickSpeed
+        touch = true
+        heightInTouch = fruitNode.position.y
+        bootTouch = LegArt.isBoot(leg.convert(contact.contactPoint, from: self))
         #if DEBUG
-        guard !frozen else { return }
+        if Self.logKicks { print(String(format: "TOUCH t=%.2f fruit=(%.0f,%.0f) v=(%.0f,%.0f) boot=%d legRot=%.2f", now, fruitNode.position.x, fruitNode.position.y, body.velocity.dx, body.velocity.dy, bootTouch ? 1 : 0, leg.zRotation)) }
         #endif
-        let legNow = leg.limbs, legOld = leg.previousLimbs
-        let bodyNow = rig.limbs(in: world), bodyOld = bodyBefore.count == bodyNow.count ? bodyBefore : bodyNow
-        bodyBefore = bodyNow
-        updateDepth(bodyNow)
-        guard !isBehind else { return }
-
-        let steps = 6
-        let dt = leg.frameTime
-        var center = fruitBefore
-        var move = CGVector(dx: (fruitNode.position.x - center.x) / CGFloat(steps), dy: (fruitNode.position.y - center.y) / CGFloat(steps))
-        var touched = false
-        for step in 1...steps {
-            let k = CGFloat(step) / CGFloat(steps)
-            center.x += move.dx
-            center.y += move.dy
-            // Two passes: the fruit can be wedged between the thigh and the chest.
-            for _ in 0..<2 {
-                guard let hit = deepestContact(at: center, legNow, legOld, bodyNow, bodyOld, k) else { break }
-                touched = true
-                center.x += hit.normal.dx * hit.depth
-                center.y += hit.normal.dy * hit.depth
-                if resolve(hit, center: center, dt: dt, body: physics) {
-                    let rest = dt / CGFloat(steps)
-                    move = CGVector(dx: physics.velocity.dx * rest, dy: physics.velocity.dy * rest)
-                }
-            }
-        }
-        if touched { fruitNode.position = center }
-        #if DEBUG
-        if Self.logKicks, let left = deepestContact(at: fruitNode.position, legNow, legOld, bodyNow, bodyOld, 1), left.depth > worstOverlap {
-            worstOverlap = left.depth
-            print(String(format: "OVERLAP %.1f", worstOverlap))
-        }
-        #endif
-    }
-
-    /// Passing the player's back is decided while the fruit is clear of the body, never in the middle of a touch.
-    private func updateDepth(_ limbs: [Limb]) {
-        let p = fruitNode.position
-        let reach = model.fruit.size * 0.45
-        let clear = limbs.allSatisfy { limb in
-            let q = closestPoint(p, limb.a, limb.b)
-            return hypot(p.x - q.x, p.y - q.y) > limb.radius + reach
-        }
-        guard clear, let head = limbs.last else { return }
-        let above = p.y > head.a.y + head.radius
-        let q = limbs.map { closestPoint(p, $0.a, $0.b) }.min { abs($0.y - p.y) < abs($1.y - p.y) } ?? head.a
-        isBehind = !above && p.x < q.x
-        fruitNode.zPosition = isBehind ? -0.5 : 3
-    }
-
-    private func deepestContact(at center: CGPoint, _ legNow: [Limb], _ legOld: [Limb], _ bodyNow: [Limb], _ bodyOld: [Limb], _ k: CGFloat) -> Contact? {
-        let angle = fruitNode.zRotation, size = model.fruit.size
-        var best: Contact?
-        func test(_ old: Limb, _ new: Limb, kicking: Bool) {
-            let limb = Limb.between(old, new, k)
-            for circle in model.fruit.hull {
-                let ox = circle.x * size, oy = circle.y * size
-                let c = CGPoint(x: center.x + ox * cos(angle) - oy * sin(angle), y: center.y + ox * sin(angle) + oy * cos(angle))
-                let q = closestPoint(c, limb.a, limb.b)
-                let gap = hypot(c.x - q.x, c.y - q.y)
-                let depth = limb.radius + circle.r * size - gap
-                guard depth > 0, depth > best?.depth ?? 0 else { continue }
-                let n = gap < 0.01 ? CGVector(dx: 0, dy: 1) : CGVector(dx: (c.x - q.x) / gap, dy: (c.y - q.y) / gap)
-                let length = hypot(limb.b.x - limb.a.x, limb.b.y - limb.a.y)
-                best = Contact(limb: limb, isKickingLeg: kicking, u: length < 0.01 ? 0.5 : hypot(q.x - limb.a.x, q.y - limb.a.y) / length,
-                               normal: n, point: CGPoint(x: q.x + n.dx * limb.radius, y: q.y + n.dy * limb.radius), depth: depth)
-            }
-        }
-        for (old, new) in zip(legOld, legNow) { test(old, new, kicking: true) }
-        for (old, new) in zip(bodyOld, bodyNow) { test(old, new, kicking: false) }
-        return best
-    }
-
-    /// Real impact: the fruit's mass, bounce and outline against the limb's velocity where they touch.
-    /// Off-centre hits (a crown, a pear's neck) turn part of the kick into spin. Returns whether the velocity changed.
-    private func resolve(_ hit: Contact, center: CGPoint, dt: CGFloat, body: SKPhysicsBody) -> Bool {
-        // The leg is still rising under a fruit it just kicked: carry it, don't kick it twice.
-        if hit.isKickingLeg && now - lastKickTime < 0.14 { return false }
-        // Only the kick hits. The chest and head give way as the player shuffles, or walking would bat the fruit off.
-        let limbPoint = hit.isKickingLeg ? hit.limb.velocity(at: hit.u, dt: dt) : .zero
-        let p = hit.point
-        let r = CGVector(dx: p.x - center.x, dy: p.y - center.y)
-        let w = body.angularVelocity
-        let relative = CGVector(dx: body.velocity.dx - w * r.dy - limbPoint.dx, dy: body.velocity.dy + w * r.dx - limbPoint.dy)
-        var n = hit.normal
-        var vn = relative.dx * n.dx + relative.dy * n.dy
-        guard vn < 0 else { return false }
-        // The thigh is rounded like a muscle, not a plank: near the hip the surface faces back,
-        // near the knee it faces forward. Where the fruit lands on it steers the kick.
-        if hit.limb.part == .thigh, hit.isKickingLeg, hit.u > 0, hit.u < 1 {
-            let ax = hit.limb.b.x - hit.limb.a.x, ay = hit.limb.b.y - hit.limb.a.y
-            let length = max(hypot(ax, ay), 0.001), tilt = (hit.u - 0.66) * 1.4
-            let m = CGVector(dx: n.dx + ax / length * tilt, dy: n.dy + ay / length * tilt)
-            let size = max(hypot(m.dx, m.dy), 0.001)
-            let rounded = CGVector(dx: m.dx / size, dy: m.dy / size)
-            let along = relative.dx * rounded.dx + relative.dy * rounded.dy
-            if along < 0 { n = rounded; vn = along }
-        }
-
-        let kind = model.fruit
-        let m = kind.material.mass
-        let radius = kind.size * 0.45
-        let inertia = 0.5 * m * radius * radius
-        let rn = r.dx * n.dy - r.dy * n.dx
-        let limbMass: CGFloat = hit.isKickingLeg ? 1.2 : 4
-        // Slow touches roll off instead of buzzing; the chest and head absorb part of the bounce.
-        let bounce = vn > -70 ? 0 : kind.material.bounce * (hit.isKickingLeg ? 1 : 0.7)
-        let j = -(1 + bounce) * vn / (1 / m + rn * rn / inertia + 1 / limbMass)
-        var v = CGVector(dx: body.velocity.dx + j / m * n.dx, dy: body.velocity.dy + j / m * n.dy)
-        // Grip: sliding across the skin makes the fruit roll.
-        let t = CGVector(dx: -n.dy, dy: n.dx)
-        let slide = relative.dx * t.dx + relative.dy * t.dy
-        let rt = r.dx * t.dy - r.dy * t.dx
-        let grip = max(-kind.material.friction * j, min(kind.material.friction * j, -slide * m / 3))
-        body.angularVelocity = max(-25, min(25, w + (j * rn + grip * rt) / inertia))
-        if now - lastHitTime > 0.06 { squashFruit(along: n, strength: min(1, j / 40)) }
-        let isFresh = now - lastHitTime > 0.12
-        lastHitTime = now
-
-        let swinging = hit.isKickingLeg && leg?.isSwinging == true && now - lastTapTime < 0.3
-        #if DEBUG
-        if Self.logKicks, j > 8 { print(String(format: "HIT part=%@ kickingLeg=%d swing=%d limbV=(%.0f,%.0f) n=(%.2f,%.2f) v=(%.0f,%.0f) h=%.0f", "\(hit.limb.part)", hit.isKickingLeg ? 1 : 0, swinging ? 1 : 0, limbPoint.dx, limbPoint.dy, n.dx, n.dy, v.dx, v.dy, center.y - groundY)) }
-        #endif
-
-        guard swinging, now - lastKickTime > 0.2 else {
-            // A chest or header trap kills most of the sideways speed, so the fruit drops in front of the leg.
-            if !hit.isKickingLeg { v.dx = max(-90, min(90, v.dx)) }
-            body.velocity = v
-            if j > 8, isFresh {
-                UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.5)
-                SFX.shared.play(.kick, volume: 0.35)
-            }
-            return true
-        }
-        lastKickTime = now
-
-        // Light assist only: a kick always lifts a little, never leaves the top, and drifts slightly back toward the foot.
-        let g = abs(physicsWorld.gravity.dy) * 150
-        // Too hard: scale the whole kick down (same direction, as if struck softer).
-        let cap = sqrt(2 * g * max(60, min(400, size.height - 90 - center.y)))
-        if v.dy > cap { let k = cap / v.dy; v.dx *= k; v.dy = cap }
-        v.dy = max(v.dy, 300)
-        v.dx = max(-150, min(150, v.dx))
-        body.velocity = v
-        scoreKick(at: p, center: center, normal: n, limbSpeed: hypot(limbPoint.dx, limbPoint.dy), velocity: v)
-        return true
-    }
-
-    private func scoreKick(at p: CGPoint, center: CGPoint, normal n: CGVector, limbSpeed: CGFloat, velocity v: CGVector) {
-        let kind = model.fruit
-        // Perfect: a clean, square upward strike.
-        let perfect = n.dy > 0.9 && limbSpeed > 400
-        let multiplier = model.recordKick(perfect: perfect)
-        if perfect {
-            let label = "\(String(localized: "PERFECT!")) ×\(multiplier)"
-            popText(label, color: JFColor.perfect, at: center)
-        }
-        SFX.shared.play(perfect ? .perfect : .kick, volume: perfect ? 1 : Float(0.6 + min(0.4, limbSpeed / 2000)))
-        juice(at: p, color: kind.juice, count: perfect ? 10 : 5)
-        UIImpactFeedbackGenerator(style: perfect ? .medium : .light).impactOccurred()
-
-        // Heavier gravity as the score climbs: faster, harder.
-        gravityScale = 1 + min(CGFloat(model.score), 90) * 0.0075
-        physicsWorld.gravity = CGVector(dx: 0, dy: -5.0 * gravityScale)
-
-        let next = FruitKind.forScore(model.score)
-        if next != kind {
-            applyFruit(next, keepMotion: true)
-            popText(next.name, color: .white, at: CGPoint(x: size.width / 2, y: size.height * 0.55), big: true)
-            SFX.shared.play(.fruitChange)
-        }
-        #if DEBUG
-        if Self.logKicks { print(String(format: "KICK score=%d perfect=%d v=(%.0f,%.0f)", model.score, perfect ? 1 : 0, v.dx, v.dy)) }
-        #endif
-    }
-
-    /// Squash and stretch along the hit direction, keeping the picture's own rotation.
-    private func squashFruit(along n: CGVector, strength: CGFloat) {
-        guard strength > 0.1 else { return }
-        let angle = atan2(n.dy, n.dx) - fruitNode.zRotation
-        fruitSquash.zRotation = angle
-        fruitArt.zRotation = -angle
-        let amount = 0.22 * strength
-        let squash = SKAction.group([.scaleX(to: 1 - amount, duration: 0.05), .scaleY(to: 1 + amount * 0.6, duration: 0.05)])
-        let back = SKAction.group([.scaleX(to: 1, duration: 0.16), .scaleY(to: 1, duration: 0.16)])
-        back.timingMode = .easeOut
-        fruitSquash.removeAllActions()
-        fruitSquash.run(.sequence([squash, back]))
-    }
-
-    private func closestPoint(_ p: CGPoint, _ a: CGPoint, _ b: CGPoint) -> CGPoint {
-        let ab = CGPoint(x: b.x - a.x, y: b.y - a.y)
-        let len2 = ab.x * ab.x + ab.y * ab.y
-        let t = len2 == 0 ? 0 : max(0, min(1, ((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / len2))
-        return CGPoint(x: a.x + ab.x * t, y: a.y + ab.y * t)
+        guard now - lastTouchFeedback > 0.12 else { return }
+        lastTouchFeedback = now
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        SFX.shared.play(.kick, volume: 0.8)
+        juice(at: contact.contactPoint, color: model.fruit.juice, count: 4)
     }
 
     // MARK: Frame
 
+
     private var lastRealTime: TimeInterval?
 
     override func update(_ currentTime: TimeInterval) {
-        // Game clock follows the scene speed, so slow motion slows every timer too.
         var step: Double = 0
         if let last = lastRealTime, !isHalted { step = min(currentTime - last, 0.1) * Double(speed) }
         now += step
@@ -1359,112 +1130,82 @@ final class GameScene: SKScene {
         }
         #if DEBUG
         guard !frozen else { return }
-        #endif
-        if let leg {
-            stepUnderFruit(dt: CGFloat(min(step, 1.0 / 20)))
-            leg.update(time: now)
-            followWithCamera()
-            body?.update(dt: CGFloat(max(0, min(now - lastBodyTime, 1.0 / 30))), fruit: fruitNode.position, stepSpeed: stepSpeed)
-            lastBodyTime = now
-        }
-        fruitBefore = fruitNode.position
-        for cloud in clouds {
-            cloud.position.x += 0.15
-            if cloud.position.x > size.width + roam * 1.5 { cloud.position.x = -roam - size.width * 0.5 }
-        }
-        let fy = fruitNode.position.y
-        let height = max(0, fy - groundY)
-        let s = max(0.35, 1 - height / 600)
-        shadow.position = CGPoint(x: fruitNode.position.x, y: groundY + 6)
-        shadow.setScale(s)
-        shadow.alpha = model.phase == .over ? 0 : s
-
-        #if DEBUG
         runAutoplay()
         #endif
+        for cloud in clouds {
+            cloud.position.x += 0.1
+            if cloud.position.x > size.width + 60 { cloud.position.x = -60 }
+        }
+        guard model.phase == .playing else { return }
 
-        if model.phase == .playing && fy < groundY + fruitNode.size.height * 0.3 {
-            splat()
+        if fruitNode.position.y < Classic.lostBelow {
+            lose()
+            return
+        }
+
+        if touch && fruitNode.position.y > heightInTouch * Classic.scoreClimb {
+            touch = false
+            scoreKick()
+        }
+
+        if leg.zRotation >= Classic.maxRotation || leg.zRotation <= Classic.minRotation {
+            leg.physicsBody?.angularVelocity = 0
+            leg.physicsBody?.velocity = .zero
         }
     }
 
-    /// The player shuffles toward where the fruit will come down. The fruit's flight stays
-    /// untouched; this is the only help, and it has a top speed, so wild kicks still get away.
-    private func stepUnderFruit(dt: CGFloat) {
-        guard let body = fruitNode.physicsBody else { return }
-        var target = homeX
-        if model.phase == .playing && body.velocity.dy < 200 || model.phase == .playing && fruitNode.position.y > groundY + 200 {
-            let g = abs(physicsWorld.gravity.dy) * 150
-            let vy = body.velocity.dy
-            let drop = max(0, fruitNode.position.y - (groundY + 160))
-            let t = (vy + sqrt(max(0, vy * vy + 2 * g * drop))) / g
-            // Read the drift: let a fruit heading away land nearer the hip so the rounded thigh sends it back,
-            // and drift home a little when there is nothing to fix.
-            let correction = max(-22, min(22, -body.velocity.dx * 0.1 - (hip.x - homeX) * 0.04))
-            target = fruitNode.position.x + body.velocity.dx * t - (44 + correction)
+    private func scoreKick() {
+        let perfect = bootTouch
+        let multiplier = model.recordKick(perfect: perfect)
+        if perfect {
+            popText("\(String(localized: "PERFECT!")) ×\(multiplier)", color: JFColor.perfect, at: fruitNode.position)
+            SFX.shared.play(.perfect)
         }
-        target = max(homeX - roam, min(homeX + roam, target))
-        let desired = max(-300, min(300, (target - hip.x) * 6))
-        stepSpeed += (desired - stepSpeed) * min(1, 12 * dt)
-        if abs(target - hip.x) < 1 && abs(stepSpeed) < 5 { stepSpeed = 0; return }
-        movePlayer(to: hip.x + stepSpeed * dt)
-    }
-
-    /// Keeps the player in place on screen, but slides over when the fruit flies behind them.
-    private func followWithCamera() {
-        let base = size.width / 2 + (hip.x - homeX)
-        let left = fruitNode.position.x - 60 + size.width / 2
-        let right = fruitNode.position.x + 60 - size.width / 2
-        let target = min(max(base, right), left)
-        cam.position.x += (target - cam.position.x) * 0.15
-    }
-
-    private func movePlayer(to x: CGFloat) {
-        leg?.shift(by: x - hip.x)
-        hip.x = x
-        leg?.hip = hip
-        body?.hip = hip
-    }
-
-    private func splat() {
-        model.phase = .over
+        let next = FruitKind.forScore(model.score)
+        if next != model.fruit {
+            applyFruit(next, keepMotion: true)
+            popText(next.name, color: .white, at: CGPoint(x: size.width / 2, y: size.height * 0.55), big: true)
+            SFX.shared.play(.fruitChange)
+        }
         #if DEBUG
-        if Self.logKicks { print(String(format: "SPLAT fruitX=%.0f zone=%.0f vx=%.0f vy=%.0f stepSpeed=%.0f sinceTap=%.2f", fruitNode.position.x, zoneX, fruitNode.physicsBody?.velocity.dx ?? 0, fruitNode.physicsBody?.velocity.dy ?? 0, stepSpeed, now - lastTapTime)) }
+        if Self.logKicks { print("KICK score=\(model.score) perfect=\(perfect ? 1 : 0)") }
         #endif
-        guard let body = fruitNode.physicsBody else { return }
-        body.affectedByGravity = false
-        body.velocity = .zero
-        body.angularVelocity = 0
-        fruitNode.position.y = groundY + fruitNode.size.height * 0.22
-        fruitNode.run(.group([.scaleX(to: 1.35, duration: 0.12), .scaleY(to: 0.55, duration: 0.12)]))
-        juice(at: fruitNode.position, color: model.fruit.juice, count: 16)
+    }
+
+    private func lose() {
+        #if DEBUG
+        if Self.logKicks { print(String(format: "LOST t=%.2f vx=%.0f", now, fruitNode.physicsBody?.velocity.dx ?? 0)) }
+        #endif
+        fruitNode.physicsBody?.affectedByGravity = false
+        fruitNode.physicsBody?.velocity = .zero
+        relaxLeg()
         UINotificationFeedbackGenerator().notificationOccurred(.error)
         SFX.shared.play(.splat)
-        run(.wait(forDuration: 0.7)) { [weak self] in self?.model.finishRun() }
+        model.finishRun()
     }
 
     // MARK: Effects
 
     private func juice(at point: CGPoint, color: UIColor, count: Int) {
         for _ in 0..<count {
-            let drop = SKShapeNode(circleOfRadius: CGFloat.random(in: 2.5...5.5))
+            let drop = SKShapeNode(circleOfRadius: CGFloat.random(in: 2...4))
             drop.fillColor = color
             drop.strokeColor = .clear
             drop.position = point
             drop.zPosition = 4
-            world.addChild(drop)
+            addChild(drop)
             let angle = CGFloat.random(in: 0.15...(.pi - 0.15))
-            let dist = CGFloat.random(in: 30...80)
+            let dist = CGFloat.random(in: 20...55)
             let move = SKAction.moveBy(x: cos(angle) * dist, y: sin(angle) * dist * 0.8, duration: 0.35)
             move.timingMode = .easeOut
-            let fall = SKAction.moveBy(x: 0, y: -40, duration: 0.3)
+            let fall = SKAction.moveBy(x: 0, y: -30, duration: 0.3)
             fall.timingMode = .easeIn
             drop.run(.sequence([.group([move, .scale(to: 0.8, duration: 0.35)]), .group([fall, .fadeOut(withDuration: 0.3)]), .removeFromParent()]))
         }
     }
 
     private func popText(_ text: String, color: UIColor, at point: CGPoint, big: Bool = false) {
-        let font = UIFont.systemFont(ofSize: big ? 34 : 24, weight: .black).rounded
+        let font = UIFont.systemFont(ofSize: big ? 26 : 18, weight: .black).rounded
         let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color,
                                                          .strokeColor: JFColor.ink, .strokeWidth: -5]
         let string = NSAttributedString(string: text, attributes: attributes)
@@ -1473,14 +1214,10 @@ final class GameScene: SKScene {
         let node = SKSpriteNode(texture: SKTexture(image: image))
         node.zPosition = 10
         node.setScale(0.6)
-        if big {
-            node.position = CGPoint(x: 0, y: point.y + 40 - size.height / 2)
-            cam.addChild(node)
-        } else {
-            node.position = CGPoint(x: point.x, y: point.y + 40)
-            world.addChild(node)
-        }
-        let up = SKAction.moveBy(x: 0, y: 40, duration: 0.7)
+        let x = big ? size.width / 2 : min(max(point.x, sz.width / 2 + 6), size.width - sz.width / 2 - 6)
+        node.position = CGPoint(x: x, y: point.y + 30)
+        addChild(node)
+        let up = SKAction.moveBy(x: 0, y: 30, duration: 0.7)
         up.timingMode = .easeOut
         node.run(.sequence([.group([.scale(to: 1, duration: 0.15), up, .sequence([.wait(forDuration: 0.4), .fadeOut(withDuration: 0.3)])]), .removeFromParent()]))
     }
@@ -1491,84 +1228,132 @@ final class GameScene: SKScene {
     private static let autoplay = ProcessInfo.processInfo.arguments.contains("-autoplay")
     private static let logKicks = ProcessInfo.processInfo.arguments.contains("-logKicks") || autoplay
 
-    private var autoLead: Double = 0.08
-
     /// Screenshot mode: the frame stops changing once a scene is staged.
     private var frozen = false
+    private var autoRelease: TimeInterval = -1
+    private var autoLead: CGFloat = 0.08
 
-    /// Mid-kick at a high score: the boot just struck the fruit square, juice flies, and either
+    /// Mid-kick at a high score: the boot just struck the fruit, juice flies, and either
     /// PERFECT! pops or the new fruit's name is announced.
     private func stageGameplayShot(score: Int, perfect: Bool) {
-        guard let leg, let body else { return }
         model.score = score
         model.coinsThisRun = score - 4
         applyFruit(FruitKind.forScore(model.score), keepMotion: false)
-        fruitNode.removeAllActions()
-        fruitNode.physicsBody?.affectedByGravity = false
-        fruitNode.physicsBody?.velocity = .zero
-        physicsWorld.speed = 0
         model.phase = .playing
-        leg.kick(at: now)
-        body.react()
-        for i in 1...7 {
-            let t = now + Double(i) / 60
-            leg.update(time: t)
-            body.update(dt: 1.0 / 60, fruit: fruitNode.position, stepSpeed: 0)
-        }
-        let boot = leg.limbs[2], heel = boot.a, toe = boot.b
-        let strike = CGPoint(x: (heel.x + toe.x) / 2, y: max(heel.y, toe.y) + 8)
-        fruitNode.position = CGPoint(x: strike.x + 4, y: strike.y + model.fruit.size * 0.5 + 44)
+        physicsWorld.speed = 0
+        leg.zRotation = 1.45
+        let boot = convert(LegArt.bootTop, from: leg)
+        fruitNode.position = CGPoint(x: boot.x + 4, y: boot.y + fruitNode.size.height * 0.5 + 30)
         fruitNode.zRotation = -0.25
-        for _ in 0..<6 { body.update(dt: 1.0 / 60, fruit: fruitNode.position, stepSpeed: 0) }
         frozen = true
         if perfect {
-            popText("\(String(localized: "PERFECT!")) ×3", color: JFColor.perfect, at: CGPoint(x: fruitNode.position.x, y: fruitNode.position.y + 30))
+            popText("\(String(localized: "PERFECT!")) ×3", color: JFColor.perfect, at: fruitNode.position)
         } else {
             popText(model.fruit.name, color: .white, at: CGPoint(x: size.width / 2, y: size.height * 0.55), big: true)
         }
-        juice(at: strike, color: model.fruit.juice, count: 12)
-        // Let the pop scale up and the juice fly a moment, then stop every action.
+        juice(at: boot, color: model.fruit.juice, count: 10)
         run(.wait(forDuration: 0.22)) { [weak self] in self?.speed = 0 }
     }
 
-    /// The fruit just splatted on a new best score.
+    /// The run just ended on a new best score.
     private func stageGameOverShot() {
         model.score = 128
         model.coinsThisRun = 120
         applyFruit(FruitKind.forScore(model.score), keepMotion: false)
-        fruitNode.removeAllActions()
-        fruitNode.position = CGPoint(x: zoneX + 40, y: groundY + 10)
         model.phase = .playing
-        splat()
+        fruitNode.isHidden = true
         frozen = true
+        model.finishRun()
     }
 
+    /// Taps as the fruit drops onto the resting boot, lets go a moment later.
     private func runAutoplay() {
         guard Self.autoplay else { return }
-        if model.phase == .ready && now > 0.6 { tap(); return }
-        if model.phase == .over {
+        if autoRelease > 0, now > autoRelease { autoRelease = -1; release() }
+        switch model.phase {
+        case .ready:
+            if now > 0.8 { press(); autoRelease = now + 0.25 }
+        case .over:
             guard action(forKey: "autoRestart") == nil else { return }
             print("AUTOPLAY over score=\(model.score)")
             run(.sequence([.wait(forDuration: 1.5), .run { [weak self] in self?.restart() }]), withKey: "autoRestart")
-            return
-        }
-        guard model.phase == .playing, let body = fruitNode.physicsBody else { return }
-        let y = fruitNode.position.y
-        // Tap as the fruit drops into the foot's arc.
-        if Int(now * 10) % 5 == 0, action(forKey: "dbg") == nil {
-            run(.wait(forDuration: 0.05), withKey: "dbg")
-            print(String(format: "STATE fruit=(%.0f,%.0f) vy=%.0f foot=(%.0f,%.0f) thigh=%.2f", fruitNode.position.x, y - groundY, body.velocity.dy, leg?.foot.position.x ?? 0, (leg?.foot.position.y ?? 0) - groundY, leg?.thigh.zRotation ?? 0))
-        }
-        // Tap at a random height each fall, like a person with uneven timing.
-        // A decent player: aims to meet the fruit at knee height, with human timing jitter.
-        if body.velocity.dy > 0 { autoLead = Double.random(in: 0.0...0.17) }
-        let g = abs(physicsWorld.gravity.dy) * 150
-        let predicted = y + body.velocity.dy * CGFloat(autoLead) - 0.5 * g * CGFloat(autoLead * autoLead)
-        if body.velocity.dy < 0 && predicted < groundY + 160 && now - lastTapTime > 0.3 {
-            tap()
+        case .playing:
+            guard let body = fruitNode.physicsBody, autoRelease < 0 else { return }
+            let boot = convert(LegArt.bootTop, from: leg)
+            let gap = fruitNode.position.y - fruitNode.size.height / 2 - boot.y
+            // Swing a moment before the fruit reaches the boot, with human jitter.
+            if body.velocity.dy < 0, gap / -body.velocity.dy < autoLead, abs(fruitNode.position.x - boot.x) < 80 {
+                autoLead = .random(in: 0.03...0.12)
+                press()
+                autoRelease = now + 0.25
+            }
         }
     }
     #endif
+}
+
+/// A fruit's outline as 2.1 measured it: round fruits are circles, long ones ellipses,
+/// sized so the longest side is `maxSide`.
+private struct FruitShape {
+    enum Kind { case round, tall, wide }
+    let side: CGFloat
+    let kind: Kind
+    let width: CGFloat
+    let height: CGFloat
+    let center: CGPoint
+
+    private static var cache: [FruitKind: FruitShape] = [:]
+
+    static func of(_ fruit: FruitKind, maxSide: CGFloat) -> FruitShape {
+        if let shape = cache[fruit] { return shape }
+        let bounds = visibleBounds(fruit.image(size: 100))
+        let side = maxSide / max(bounds.width, bounds.height)
+        let w = bounds.width * side, h = bounds.height * side
+        let kind: Kind = h > w * 1.15 ? .tall : (w > h * 1.15 ? .wide : .round)
+        let center = CGPoint(x: (bounds.midX - 0.5) * side, y: (0.5 - bounds.midY) * side)
+        let shape = FruitShape(side: side, kind: kind, width: w, height: h, center: center)
+        cache[fruit] = shape
+        return shape
+    }
+
+    func body() -> SKPhysicsBody {
+        switch kind {
+        case .round: return SKPhysicsBody(circleOfRadius: min(width, height) * 0.9 / 2, center: center)
+        case .tall: return SKPhysicsBody(polygonFrom: ellipse(width * 0.82, height * 0.94))
+        case .wide: return SKPhysicsBody(polygonFrom: ellipse(width * 0.95, height * 0.76))
+        }
+    }
+
+    private func ellipse(_ w: CGFloat, _ h: CGFloat) -> CGPath {
+        let path = CGMutablePath()
+        for i in 0..<12 {
+            let a = CGFloat(i) / 12 * .pi * 2
+            let p = CGPoint(x: center.x + cos(a) * w / 2, y: center.y + sin(a) * h / 2)
+            if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
+        }
+        path.closeSubpath()
+        return path
+    }
+
+    /// The drawn part of a square image, as fractions of its side (UIKit: y grows down).
+    private static func visibleBounds(_ image: UIImage) -> CGRect {
+        guard let cg = image.cgImage else { return CGRect(x: 0, y: 0, width: 1, height: 1) }
+        let w = cg.width, h = cg.height
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return CGRect(x: 0, y: 0, width: 1, height: 1) }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var minX = w, minY = h, maxX = 0, maxY = 0
+        for y in 0..<h {
+            for x in 0..<w where pixels[(y * w + x) * 4 + 3] > 24 {
+                minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        guard maxX > minX, maxY > minY else { return CGRect(x: 0, y: 0, width: 1, height: 1) }
+        return CGRect(x: CGFloat(minX) / CGFloat(w), y: CGFloat(minY) / CGFloat(h),
+                      width: CGFloat(maxX - minX + 1) / CGFloat(w), height: CGFloat(maxY - minY + 1) / CGFloat(h))
+    }
 }
 
 // MARK: - Background
@@ -1653,37 +1438,10 @@ enum BackgroundArt {
     }
 }
 
-// MARK: - Limbs
+// MARK: - Leg
 
-/// A solid part of the player: a line with round ends. `velocityA/B` are how far its ends moved this frame.
-struct Limb {
-    enum Part { case thigh, shin, foot, torso, head }
-    let part: Part
-    var a: CGPoint
-    var b: CGPoint
-    let radius: CGFloat
-    var movedA = CGVector.zero
-    var movedB = CGVector.zero
-
-    /// The limb part of the way (`k`) from its last pose to its current one.
-    static func between(_ old: Limb, _ new: Limb, _ k: CGFloat) -> Limb {
-        func mix(_ p: CGPoint, _ q: CGPoint) -> CGPoint { CGPoint(x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k) }
-        return Limb(part: new.part, a: mix(old.a, new.a), b: mix(old.b, new.b), radius: new.radius,
-                    movedA: CGVector(dx: new.a.x - old.a.x, dy: new.a.y - old.a.y), movedB: CGVector(dx: new.b.x - old.b.x, dy: new.b.y - old.b.y))
-    }
-
-    func velocity(at u: CGFloat, dt: CGFloat) -> CGVector {
-        CGVector(dx: (movedA.dx + (movedB.dx - movedA.dx) * u) / dt, dy: (movedA.dy + (movedB.dy - movedA.dy) * u) / dt)
-    }
-}
-
-// MARK: - Jointed leg
-
-/// Thigh, shin and boot joined at the knee and ankle. The hip swing is a crisp curve;
-/// the knee and ankle are damped springs, so the leg bends, lags and whips like a real one.
-/// The scene resolves fruit impacts itself from the limbs' real velocity,
-/// so hits feel physical and stay predictable.
-final class LegRig {
+/// Proportions of the player's legs in the menu and shop art.
+enum LegRig {
     struct Tuning {
         var thighLength: CGFloat = 62
         var shinLength: CGFloat = 60
@@ -1691,379 +1449,114 @@ final class LegRig {
         var thighWidth: CGFloat = 22
         var shinWidth: CGFloat = 17
         var footHeight: CGFloat = 15
-        /// Hip angle at rest and at the top of a kick (scene radians, 0 = forward).
+        /// Hip angle of the kicking leg at rest (scene radians, 0 = forward).
         var restAngle: CGFloat = -1.4
-        var kickAngle: CGFloat = 0.15
-        /// Knee bend (shin relative to thigh) at rest and during a kick: a high-knee juggle,
-        /// so the laces rise almost straight up under the fruit.
-        var restKnee: CGFloat = 0
-        var kickKnee: CGFloat = -1.35
-        var riseTime: Double = 0.12
-        var holdTime: Double = 0.06
-        var returnTime: Double = 0.3
-        var kneeStiffness: CGFloat = 30
-        var kneeDamping: CGFloat = 0.5
-        var ankleStiffness: CGFloat = 26
-        var ankleDamping: CGFloat = 0.32
-    }
-
-    let tuning = Tuning()
-    var hip: CGPoint
-    let thigh: SKShapeNode
-    let shin: SKShapeNode
-    let foot: SKShapeNode
-
-    private var kickStart: Double = -10
-    private var time: Double = 0
-    private(set) var hipAngle: CGFloat
-    private var knee: CGFloat
-    private var kneeSpeed: CGFloat = 0
-    private var ankle: CGFloat = 0
-    private var ankleSpeed: CGFloat = 0
-    /// Last frame's pose, for sweeping the fruit and for limb speed.
-    private(set) var previousLimbs: [Limb] = []
-    private(set) var frameTime: CGFloat = 1.0 / 60
-
-    init(skin: PlayerSkin, hip: CGPoint) {
-        self.hip = hip
-        let t = tuning
-        hipAngle = t.restAngle
-        knee = t.restKnee
-        thigh = LegRig.limb(length: t.thighLength, width: t.thighWidth,
-                            parts: [(0.4, 1.08, skin.skinTone, 0.82), (-0.08, 0.55, skin.shorts, 1.25)])
-        shin = LegRig.limb(length: t.shinLength, width: t.shinWidth,
-                           parts: [(-0.12, 0.5, skin.skinTone, 0.84), (0.42, 1.06, skin.socks, 0.84)])
-        foot = LegRig.boot(t, color: skin.boots)
-    }
-
-    var isSwinging: Bool { time - kickStart < tuning.riseTime + tuning.holdTime + 0.06 }
-
-    func attach(to parent: SKNode) {
-        for node in [thigh, shin, foot] {
-            node.zPosition = 2
-            parent.addChild(node)
-        }
-        thigh.zPosition = 2.2
-        pose()
-        previousLimbs = limbs
-    }
-
-    func detach() { [thigh, shin, foot].forEach { $0.removeFromParent() } }
-
-    func kick(at time: Double) {
-        kickStart = time
-        ankleSpeed -= 9 // the boot flicks as the knee comes up
-    }
-
-    func update(time newTime: Double) {
-        let dt = CGFloat(max(1.0 / 240, min(newTime - time, 1.0 / 30)))
-        time = newTime
-        frameTime = dt
-        previousLimbs = limbs
-        let t = tuning
-        let since = time - kickStart
-        // Hip: ease up, hold, ease back down.
-        if since < t.riseTime {
-            let k = CGFloat(since / t.riseTime)
-            hipAngle = t.restAngle + (t.kickAngle - t.restAngle) * (1 - (1 - k) * (1 - k))
-        } else if since < t.riseTime + t.holdTime {
-            hipAngle = t.kickAngle
-        } else if since < t.riseTime + t.holdTime + t.returnTime {
-            let k = CGFloat((since - t.riseTime - t.holdTime) / t.returnTime)
-            hipAngle = t.kickAngle + (t.restAngle - t.kickAngle) * (k * k * (3 - 2 * k))
-        } else {
-            hipAngle = t.restAngle
-        }
-        // Knee and ankle: damped springs toward their targets (this is the floppy part).
-        let kneeTarget = since < t.riseTime + t.holdTime ? t.kickKnee : t.restKnee
-        kneeSpeed += (-(knee - kneeTarget) * t.kneeStiffness * t.kneeStiffness - 2 * t.kneeDamping * t.kneeStiffness * kneeSpeed) * dt
-        knee += kneeSpeed * dt
-        knee = max(-2.2, min(0.05, knee))
-        ankleSpeed += (-ankle * t.ankleStiffness * t.ankleStiffness - 2 * t.ankleDamping * t.ankleStiffness * ankleSpeed) * dt
-        ankle += ankleSpeed * dt
-        ankle = max(-0.6, min(0.6, ankle))
-        pose()
-    }
-
-    private func pose() {
-        let t = tuning
-        let shinAngle = hipAngle + knee
-        let kneePoint = CGPoint(x: hip.x + cos(hipAngle) * t.thighLength, y: hip.y + sin(hipAngle) * t.thighLength)
-        let anklePoint = CGPoint(x: kneePoint.x + cos(shinAngle) * t.shinLength, y: kneePoint.y + sin(shinAngle) * t.shinLength)
-        thigh.position = hip; thigh.zRotation = hipAngle
-        shin.position = kneePoint; shin.zRotation = shinAngle
-        foot.position = anklePoint; foot.zRotation = shinAngle + ankle
-    }
-
-    /// The body shuffled by `dx`: carry the remembered pose along, so walking never adds to a kick.
-    func shift(by dx: CGFloat) {
-        for i in previousLimbs.indices { previousLimbs[i].a.x += dx; previousLimbs[i].b.x += dx }
-    }
-
-    /// The kicking leg as the fruit feels it, from the same joints that are drawn.
-    var limbs: [Limb] {
-        func end(_ node: SKNode, _ length: CGFloat, turn: CGFloat = 0) -> CGPoint {
-            let angle = node.zRotation + turn
-            return CGPoint(x: node.position.x + cos(angle) * length, y: node.position.y + sin(angle) * length)
-        }
-        return [Limb(part: .thigh, a: thigh.position, b: end(thigh, tuning.thighLength), radius: tuning.thighWidth * 0.46),
-                Limb(part: .shin, a: shin.position, b: end(shin, tuning.shinLength), radius: tuning.shinWidth * 0.42),
-                // The boot runs heel to toe, across the shin.
-                Limb(part: .foot, a: foot.position, b: end(foot, tuning.footLength - 5, turn: .pi / 2), radius: tuning.footHeight * 0.52)]
-    }
-
-    /// A limb along local +x from its joint, painted in bands (start, end as fractions of length).
-    static func limb(length: CGFloat, width: CGFloat, parts: [(CGFloat, CGFloat, UIColor, CGFloat)]) -> SKShapeNode {
-        let node = SKShapeNode()
-        for (start, end, color, widthScale) in parts {
-            let w = width * widthScale
-            let part = SKShapeNode(rect: CGRect(x: length * start, y: -w / 2, width: length * (end - start), height: w), cornerRadius: w * 0.45)
-            part.fillColor = color
-            part.strokeColor = .clear
-            node.addChild(part)
-        }
-        return node
-    }
-
-    /// Boot along local +y so the toe faces forward when the shin points down.
-    static func boot(_ t: Tuning, color: UIColor) -> SKShapeNode {
-        let node = SKShapeNode()
-        let h = t.footHeight
-        let path = CGMutablePath()
-        path.move(to: CGPoint(x: -h * 0.55, y: -h * 0.5))
-        path.addLine(to: CGPoint(x: -h * 0.55, y: t.footLength * 0.75))
-        path.addQuadCurve(to: CGPoint(x: h * 0.5, y: t.footLength + 2), control: CGPoint(x: -h * 0.5, y: t.footLength + 6))
-        path.addLine(to: CGPoint(x: h * 0.5, y: -h * 0.5))
-        path.closeSubpath()
-        let shape = SKShapeNode(path: path)
-        shape.fillColor = color
-        shape.strokeColor = .clear
-        node.addChild(shape)
-        let sole = SKShapeNode(rect: CGRect(x: h * 0.38, y: -h * 0.55, width: h * 0.22, height: t.footLength + h * 0.5), cornerRadius: 3)
-        sole.fillColor = UIColor(white: 1, alpha: 0.9)
-        sole.strokeColor = .clear
-        node.addChild(sole)
-        return node
     }
 }
 
-// MARK: - Body
+/// The 2.1 leg ("legTorto") redrawn in code on the same 174 x 749 canvas, so the sprite,
+/// its pivot (the canvas centre, inside the shorts) and its traced physics outline stay where
+/// they were. Shorts, skin, sock band, sock and boot take the selected player's colours.
+enum LegArt {
+    static let canvas = CGSize(width: 174, height: 749)
+    /// Canvas points to scene points (the sprite is 105.6 points wide).
+    private static let k: CGFloat = 105.6 / 174
 
-/// The rest of the player, as a procedural rig: the torso leans and breathes and throws itself
-/// back to balance each kick, the arms are loose springs, the head follows the fruit, and the
-/// standing leg stays planted (two-bone IK) and takes little steps as the player shuffles.
-final class BodyRig {
-    let root = SKNode()
-    var hip: CGPoint { didSet { root.position = hip } }
+    /// A canvas point in the leg node's own coordinates (centre origin, y up).
+    private static func local(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+        CGPoint(x: (x - canvas.width / 2) * k, y: (canvas.height / 2 - y) * k)
+    }
 
-    private let torso: SKSpriteNode
-    private let head: SKSpriteNode
-    private let nearUpper = SKNode(), nearFore = SKNode()
-    private let farUpper = SKNode(), farFore = SKNode()
-    private let shorts: SKShapeNode
-    private let thigh: SKShapeNode, shin: SKShapeNode, boot: SKShapeNode
-    private let groundY: CGFloat
-    private let t = LegRig.Tuning()
+    /// Top of the boot's laces, in leg coordinates.
+    static var bootTop: CGPoint { local(112, 668) }
 
-    // Spring state: (value, velocity)
-    private var lean = (x: CGFloat(0.32), v: CGFloat(0))
-    private var nearArm = (x: CGFloat(-1.45), v: CGFloat(0))
-    private var nearElbow = (x: CGFloat(0.9), v: CGFloat(0))
-    private var farArm = (x: CGFloat(-2.0), v: CGFloat(0))
-    private var farElbow = (x: CGFloat(0.5), v: CGFloat(0))
-    private var look = (x: CGFloat(0), v: CGFloat(0))
-    private var bob = (x: CGFloat(0), v: CGFloat(0))
-    private var time: CGFloat = 0
-    private var walkPhase: CGFloat = 0
+    /// The boot starts where the sock ends.
+    static func isBoot(_ p: CGPoint) -> Bool { p.y < local(0, 648).y }
 
-    // Standing foot
-    private var footX: CGFloat
-    private var step: (from: CGFloat, to: CGFloat, t: CGFloat)?
+    static func image(_ skin: PlayerSkin) -> UIImage {
+        drawImage(canvas) { ctx in
+            func fill(_ path: UIBezierPath, _ color: UIColor) { color.setFill(); path.fill() }
 
-    init(skin: PlayerSkin, hip: CGPoint, groundY: CGFloat) {
-        self.hip = hip
-        self.groundY = groundY
-        root.position = hip
-        footX = hip.x - 18
+            // Calf and knee, from under the shorts down to the sock band.
+            let calf = UIBezierPath()
+            calf.move(to: CGPoint(x: 76, y: 440))
+            calf.addCurve(to: CGPoint(x: 73, y: 566), controlPoint1: CGPoint(x: 86, y: 492), controlPoint2: CGPoint(x: 77, y: 530))
+            calf.addLine(to: CGPoint(x: 119, y: 578))
+            calf.addCurve(to: CGPoint(x: 139, y: 490), controlPoint1: CGPoint(x: 126, y: 548), controlPoint2: CGPoint(x: 147, y: 516))
+            calf.addLine(to: CGPoint(x: 130, y: 430))
+            calf.close()
+            fill(calf, skin.skinTone)
+            // Shade on the back of the calf.
+            let back = UIBezierPath()
+            back.move(to: CGPoint(x: 76, y: 440))
+            back.addCurve(to: CGPoint(x: 73, y: 566), controlPoint1: CGPoint(x: 86, y: 492), controlPoint2: CGPoint(x: 77, y: 530))
+            back.addLine(to: CGPoint(x: 84, y: 569))
+            back.addCurve(to: CGPoint(x: 88, y: 440), controlPoint1: CGPoint(x: 88, y: 530), controlPoint2: CGPoint(x: 97, y: 492))
+            back.close()
+            fill(back, skin.skinTone.darker(0.08))
 
-        torso = SKSpriteNode(texture: SKTexture(image: PlayerArt.torsoImage(skin)))
-        torso.size = PlayerArt.torsoCanvas
-        torso.anchorPoint = CGPoint(x: PlayerArt.torsoWaist.x / PlayerArt.torsoCanvas.width,
-                                    y: 1 - PlayerArt.torsoWaist.y / PlayerArt.torsoCanvas.height)
-        torso.position = CGPoint(x: -8, y: 6)
-        torso.zPosition = 1
-        root.addChild(torso)
+            // Sock: a band in the shirt colour, then the sock down to the ankle.
+            let sock = UIBezierPath()
+            sock.move(to: CGPoint(x: 71, y: 580))
+            sock.addLine(to: CGPoint(x: 117, y: 590))
+            sock.addCurve(to: CGPoint(x: 97, y: 668), controlPoint1: CGPoint(x: 106, y: 620), controlPoint2: CGPoint(x: 98, y: 645))
+            sock.addLine(to: CGPoint(x: 66, y: 664))
+            sock.addCurve(to: CGPoint(x: 71, y: 580), controlPoint1: CGPoint(x: 64, y: 630), controlPoint2: CGPoint(x: 66, y: 600))
+            sock.close()
+            fill(sock, skin.socks)
+            let band = UIBezierPath()
+            band.move(to: CGPoint(x: 73, y: 560)); band.addLine(to: CGPoint(x: 120, y: 572))
+            band.addLine(to: CGPoint(x: 117, y: 592)); band.addLine(to: CGPoint(x: 70, y: 582))
+            band.close()
+            fill(band, skin.jersey)
+            let stripe = UIBezierPath()
+            stripe.move(to: CGPoint(x: 72, y: 569)); stripe.addLine(to: CGPoint(x: 119, y: 581))
+            stripe.lineWidth = 5
+            (skin.stripes ?? skin.jersey.darker(0.25)).setStroke()
+            stripe.stroke()
 
-        let L = PlayerArt.torsoLength
-        let neck = SKShapeNode(rect: CGRect(x: -8.5, y: L - 8, width: 17, height: 22), cornerRadius: 8.5)
-        neck.fillColor = skin.skinTone.darker(0.07); neck.strokeColor = .clear
-        neck.zPosition = -0.05
-        torso.addChild(neck)
+            // Boot, toe to the right, white sole and studs.
+            let boot = UIBezierPath()
+            boot.move(to: CGPoint(x: 61, y: 648))
+            boot.addCurve(to: CGPoint(x: 99, y: 662), controlPoint1: CGPoint(x: 74, y: 668), controlPoint2: CGPoint(x: 88, y: 668))
+            boot.addLine(to: CGPoint(x: 113, y: 675))
+            boot.addCurve(to: CGPoint(x: 146, y: 706), controlPoint1: CGPoint(x: 128, y: 688), controlPoint2: CGPoint(x: 141, y: 696))
+            boot.addCurve(to: CGPoint(x: 139, y: 723), controlPoint1: CGPoint(x: 152, y: 715), controlPoint2: CGPoint(x: 147, y: 723))
+            boot.addLine(to: CGPoint(x: 62, y: 712))
+            boot.addCurve(to: CGPoint(x: 42, y: 690), controlPoint1: CGPoint(x: 49, y: 710), controlPoint2: CGPoint(x: 40, y: 701))
+            boot.addCurve(to: CGPoint(x: 61, y: 648), controlPoint1: CGPoint(x: 45, y: 674), controlPoint2: CGPoint(x: 54, y: 656))
+            boot.close()
+            fill(boot, skin.boots)
+            let sole = UIBezierPath()
+            sole.move(to: CGPoint(x: 45, y: 698))
+            sole.addCurve(to: CGPoint(x: 145, y: 717), controlPoint1: CGPoint(x: 70, y: 708), controlPoint2: CGPoint(x: 110, y: 714))
+            sole.lineWidth = 6
+            sole.lineCapStyle = .round
+            UIColor(white: 1, alpha: 0.92).setStroke()
+            sole.stroke()
+            for (x, y) in [(50.0, 709.0), (66.0, 714.0), (87.0, 718.0), (109.0, 721.0), (125.0, 723.0)] {
+                fill(UIBezierPath(roundedRect: CGRect(x: x - 4.5, y: y, width: 9, height: 9), cornerRadius: 3), skin.boots.darker(0.15))
+            }
+            UIColor(white: 1, alpha: 0.9).setStroke()
+            for i in 0..<3 {
+                let x = 100 + CGFloat(i) * 10, y = 668 + CGFloat(i) * 8
+                let lace = UIBezierPath()
+                lace.move(to: CGPoint(x: x - 4, y: y + 5)); lace.addLine(to: CGPoint(x: x + 6, y: y - 3))
+                lace.lineWidth = 3
+                lace.lineCapStyle = .round
+                lace.stroke()
+            }
 
-        head = SKSpriteNode(texture: SKTexture(image: PlayerArt.headImage(skin)))
-        head.size = PlayerArt.headCanvas
-        head.anchorPoint = CGPoint(x: PlayerArt.headCenterInCanvas.x / PlayerArt.headCanvas.width,
-                                   y: 1 - PlayerArt.headCenterInCanvas.y / PlayerArt.headCanvas.height)
-        head.position = CGPoint(x: 2, y: L + 6 + PlayerArt.headRadius * PlayerArt.headScale)
-        head.zPosition = 0.1
-        torso.addChild(head)
-
-        BodyRig.buildArm(upper: nearUpper, fore: nearFore, skin: skin, far: false)
-        nearUpper.position = CGPoint(x: 14, y: L - 10)
-        nearUpper.zPosition = 0.12
-        torso.addChild(nearUpper)
-        BodyRig.buildArm(upper: farUpper, fore: farFore, skin: skin, far: true)
-        farUpper.position = CGPoint(x: -10, y: L - 8)
-        farUpper.zPosition = -0.1
-        torso.addChild(farUpper)
-
-        shorts = SKShapeNode(rect: CGRect(x: -34, y: -22, width: 66, height: 36), cornerRadius: 13)
-        shorts.fillColor = skin.shorts; shorts.strokeColor = .clear
-        shorts.position = CGPoint(x: -8, y: 0)
-        shorts.zRotation = 0.1
-        shorts.zPosition = 2.4
-        let band = SKShapeNode(rect: CGRect(x: -34, y: 8, width: 66, height: 6), cornerRadius: 3)
-        band.fillColor = UIColor(white: 0, alpha: 0.12); band.strokeColor = .clear
-        shorts.addChild(band)
-        root.addChild(shorts)
-
-        let far = skin.skinTone.darker(0.1)
-        thigh = LegRig.limb(length: t.thighLength, width: t.thighWidth, parts: [(0, 1.08, far, 0.82)])
-        shin = LegRig.limb(length: t.shinLength, width: t.shinWidth, parts: [(-0.12, 0.5, far, 0.84), (0.42, 1.06, skin.socks.darker(0.08), 0.84)])
-        boot = LegRig.boot(t, color: skin.boots.darker(0.06))
-        for (node, z) in [(thigh, 0.8), (shin, 0.8), (boot, 0.85)] as [(SKShapeNode, CGFloat)] {
-            node.zPosition = z
+            // Shorts on top, leaning back, cut off by the left edge like the original.
+            ctx.saveGState()
+            ctx.translateBy(x: 66, y: 378)
+            ctx.rotate(by: -0.36)
+            let shorts = CGRect(x: -42, y: -90, width: 84, height: 180)
+            fill(UIBezierPath(roundedRect: shorts, cornerRadius: 10), skin.shorts)
+            fill(UIBezierPath(roundedRect: CGRect(x: shorts.minX, y: shorts.maxY - 12, width: shorts.width, height: 12), cornerRadius: 6), skin.shorts.darker(0.1))
+            // Side stripe in the shirt colour.
+            fill(UIBezierPath(rect: CGRect(x: shorts.maxX - 12, y: shorts.minY + 8, width: 6, height: shorts.height - 24)), skin.jersey.withAlphaComponent(0.9))
+            ctx.restoreGState()
         }
-    }
-
-    /// Standing leg lives in the world (its foot is planted there), the rest moves with the hip.
-    func attach(to world: SKNode) {
-        world.addChild(root)
-        [thigh, shin, boot].forEach { world.addChild($0) }
-        solveLeg()
-    }
-
-    func detach() {
-        root.removeFromParent()
-        [thigh, shin, boot].forEach { $0.removeFromParent() }
-    }
-
-    /// Standing leg, torso and head (last) as the fruit feels them. Arms are loose and let it through.
-    func limbs(in world: SKNode) -> [Limb] {
-        func end(_ node: SKNode, _ length: CGFloat) -> CGPoint {
-            CGPoint(x: node.position.x + cos(node.zRotation) * length, y: node.position.y + sin(node.zRotation) * length)
-        }
-        let neck = PlayerArt.torsoLength
-        let headCenter = torso.convert(head.position, to: world)
-        return [Limb(part: .thigh, a: thigh.position, b: end(thigh, t.thighLength), radius: t.thighWidth * 0.42),
-                Limb(part: .shin, a: shin.position, b: end(shin, t.shinLength), radius: t.shinWidth * 0.42),
-                Limb(part: .torso, a: torso.convert(CGPoint(x: 0, y: 26), to: world), b: torso.convert(CGPoint(x: 0, y: neck - 22), to: world), radius: 20),
-                Limb(part: .head, a: headCenter, b: headCenter, radius: PlayerArt.headRadius * PlayerArt.headScale)]
-    }
-
-    func plantFoot() { footX = hip.x - 18; step = nil; solveLeg() }
-
-    /// Counterbalance a kick: lean back, arms fly out, a little dip on the standing leg.
-    func react() {
-        lean.v += 2.4
-        nearArm.v += 9
-        nearElbow.v -= 7
-        farArm.v -= 8
-        farElbow.v += 6
-        bob.v -= 60
-    }
-
-    func update(dt: CGFloat, fruit: CGPoint, stepSpeed: CGFloat) {
-        time += dt
-        let walking = min(1, abs(stepSpeed) / 140)
-        walkPhase += dt * abs(stepSpeed) / 18
-        let swing = sin(walkPhase) * 0.45 * walking
-
-        spring(&lean, target: 0.32 - stepSpeed / 1500 + sin(time * 2.4) * 0.012, omega: 9, zeta: 0.55, dt: dt)
-        spring(&nearArm, target: -1.45 + swing, omega: 11, zeta: 0.35, dt: dt)
-        spring(&nearElbow, target: 0.6 + walking * 0.3, omega: 14, zeta: 0.3, dt: dt)
-        spring(&farArm, target: -2.0 - swing, omega: 11, zeta: 0.35, dt: dt)
-        spring(&farElbow, target: 0.5, omega: 14, zeta: 0.3, dt: dt)
-        spring(&bob, target: abs(sin(walkPhase)) * 3 * walking + sin(time * 2.4) * 0.8, omega: 18, zeta: 0.5, dt: dt)
-
-        // Head follows the fruit, gently and within a natural range.
-        let headWorld = torso.convert(head.position, to: root.parent ?? root)
-        let aim = atan2(fruit.y - headWorld.y, fruit.x - headWorld.x) - lean.x
-        spring(&look, target: max(-0.35, min(0.6, aim * 0.55)), omega: 10, zeta: 0.8, dt: dt)
-
-        torso.zRotation = lean.x
-        torso.position.y = 6 + bob.x
-        head.zRotation = look.x
-        nearUpper.zRotation = nearArm.x
-        nearFore.zRotation = nearElbow.x
-        farUpper.zRotation = farArm.x
-        farFore.zRotation = farElbow.x
-
-        updateSteps(dt: dt, stepSpeed: stepSpeed)
-        solveLeg()
-    }
-
-    private func updateSteps(dt: CGFloat, stepSpeed: CGFloat) {
-        if var current = step {
-            current.t += dt / 0.15
-            if current.t >= 1 { footX = current.to; step = nil } else { step = current }
-            return
-        }
-        let desired = hip.x - 18 + stepSpeed * 0.1
-        if abs(desired - footX) > 22 {
-            step = (footX, desired + stepSpeed * 0.06, 0)
-        }
-    }
-
-    /// Two-bone IK from the back of the hip to the planted (or stepping) ankle.
-    private func solveLeg() {
-        var ankle = CGPoint(x: footX, y: groundY + 10)
-        var toeTilt: CGFloat = 0
-        if let s = step {
-            let k = s.t * s.t * (3 - 2 * s.t)
-            ankle.x = s.from + (s.to - s.from) * k
-            ankle.y += sin(.pi * s.t) * 16
-            toeTilt = sin(.pi * s.t) * 0.35
-        }
-        let h = CGPoint(x: hip.x - 18, y: hip.y + bob.x * 0.5 - 2)
-        let l1 = t.thighLength, l2 = t.shinLength
-        let dx = ankle.x - h.x, dy = ankle.y - h.y
-        let d = max(abs(l1 - l2) + 1, min(l1 + l2 - 0.5, hypot(dx, dy)))
-        let toTarget = atan2(dy, dx)
-        let cosKnee = max(-1, min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))
-        let thighAngle = toTarget + acos(cosKnee)
-        let knee = CGPoint(x: h.x + cos(thighAngle) * l1, y: h.y + sin(thighAngle) * l1)
-        let shinAngle = atan2(ankle.y - knee.y, ankle.x - knee.x)
-        thigh.position = h; thigh.zRotation = thighAngle
-        shin.position = knee; shin.zRotation = shinAngle
-        boot.position = CGPoint(x: knee.x + cos(shinAngle) * l2, y: knee.y + sin(shinAngle) * l2)
-        boot.zRotation = -.pi / 2 + toeTilt
-    }
-
-    private func spring(_ s: inout (x: CGFloat, v: CGFloat), target: CGFloat, omega: CGFloat, zeta: CGFloat, dt: CGFloat) {
-        s.v += (-(s.x - target) * omega * omega - 2 * zeta * omega * s.v) * dt
-        s.x += s.v * dt
-    }
-
-    /// An arm along local +x from the shoulder: sleeve and upper arm, then forearm and hand.
-    private static func buildArm(upper: SKNode, fore: SKNode, skin: PlayerSkin, far: Bool) {
-        let skinColor = far ? skin.skinTone.darker(0.1) : skin.skinTone
-        let shirt = far ? skin.jersey.darker(0.12) : skin.jersey
-        let upperLimb = SKShapeNode(rect: CGRect(x: -9, y: -9, width: 44, height: 18), cornerRadius: 9)
-        upperLimb.fillColor = skinColor; upperLimb.strokeColor = .clear
-        upper.addChild(upperLimb)
-        let sleeve = SKShapeNode(rect: CGRect(x: -13, y: -13, width: 30, height: 26), cornerRadius: 12)
-        sleeve.fillColor = shirt; sleeve.strokeColor = .clear
-        sleeve.zPosition = 0.01
-        upper.addChild(sleeve)
-        fore.position = CGPoint(x: 34, y: 0)
-        let foreLimb = SKShapeNode(rect: CGRect(x: -8, y: -8, width: 40, height: 16), cornerRadius: 8)
-        foreLimb.fillColor = skinColor; foreLimb.strokeColor = .clear
-        fore.addChild(foreLimb)
-        let hand = SKShapeNode(ellipseOf: CGSize(width: 19, height: 17))
-        hand.position = CGPoint(x: 33, y: 0)
-        hand.fillColor = skinColor; hand.strokeColor = .clear
-        fore.addChild(hand)
-        upper.addChild(fore)
     }
 }
