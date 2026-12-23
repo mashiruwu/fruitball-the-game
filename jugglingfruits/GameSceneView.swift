@@ -33,15 +33,29 @@ struct GameSceneView: View {
             hud
 
             if model.isPaused {
-                PauseOverlay(onResume: { scene?.setPaused(false) }, onHome: onHome)
+                PauseOverlay(onResume: { scene?.resume() }, onHome: onHome)
                     .accessibilityElement(children: .contain)
                     .accessibilityAddTraits(.isModal)
                     .transition(.opacity)
             }
 
+            if let n = model.countdown {
+                Text(verbatim: "\(n)")
+                    .font(.system(size: 120, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                    .jfOutline(width: 3, drop: 6)
+                    .id(n)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 1.5).combined(with: .opacity))
+                    .allowsHitTesting(false)
+            }
+
             if model.phase == .over {
                 GameOverView(model: model,
-                             onPlayAgain: { scene?.restart() },
+                             onPlayAgain: {
+                                 // A natural break: the next run waits for a tap, so nothing is missed under an ad.
+                                 AdMobManager.shared.showInterstitialIfDue()
+                                 scene?.restart()
+                             },
                              onContinue: { scene?.continueRun() },
                              onPlayers: { showPlayers = true },
                              onHome: onHome)
@@ -79,6 +93,7 @@ struct GameSceneView: View {
         }
         .animation(.easeOut(duration: 0.2), value: model.phase)
         .animation(.easeOut(duration: 0.2), value: model.isPaused)
+        .animation(.easeOut(duration: 0.18), value: model.countdown)
         .sheet(isPresented: $showPlayers) { PlayersView() }
         .onAppear {
             guard scene == nil else { return }
@@ -88,7 +103,7 @@ struct GameSceneView: View {
             scene = newScene
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
-            if model.phase == .playing { scene?.setPaused(true) }
+            if model.phase == .playing, !ScreenshotMode.isOn { scene?.setPaused(true) }
         }
         .statusBarHidden(true)
     }

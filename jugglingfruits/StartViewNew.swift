@@ -192,6 +192,7 @@ struct StartViewNew: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Short screens (iPhone SE, mini) get a smaller player so nothing is pushed off screen.
+    private var tall: Bool { UIScreen.main.bounds.height > 840 }
     private var compactHeight: Bool { UIScreen.main.bounds.height < 700 || typeSize.isAccessibilitySize }
 
     var body: some View {
@@ -247,7 +248,7 @@ struct StartViewNew: View {
                         Image(uiImage: PlayerArt.preview(store.selected))
                             .resizable()
                             .scaledToFit()
-                            .frame(height: compactHeight ? 130 : 190)
+                            .frame(height: compactHeight ? 130 : tall ? 240 : 190)
                         HStack(spacing: 6) {
                             Text(verbatim: store.selected.name)
                             Image(systemName: "chevron.right").font(.system(size: 13, weight: .black))
@@ -303,6 +304,7 @@ struct StartViewNew: View {
             best = UserDefaults.standard.integer(forKey: "highscore")
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-autoplay") { playing = true }
+            if ProcessInfo.processInfo.arguments.contains("-renderIcon") { IconArt.export() }
             switch ScreenshotMode.scene {
             case "gameplay", "fruit", "gameover", "pause", "ready": playing = true
             case "players", "toast": showPlayers = true
@@ -504,6 +506,65 @@ struct PlayersView: View {
         }
     }
 }
+
+#if DEBUG
+/// The app icon, drawn with the game's own art. `-renderIcon` writes icon.png to Documents.
+enum IconArt {
+    static func export() {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 1024, height: 1024), format: format).image { draw($0.cgContext) }
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("icon.png")
+        try? image.pngData()?.write(to: url)
+    }
+
+    private static func draw(_ ctx: CGContext) {
+        let colors = [JFColor.skyTop.cgColor, JFColor.skyBottom.cgColor] as CFArray
+        let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1])!
+        ctx.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 900), options: .drawsAfterEndLocation)
+        JFColor.sun.withAlphaComponent(0.35).setFill()
+        UIBezierPath(ovalIn: CGRect(x: 690, y: -110, width: 460, height: 460)).fill()
+        JFColor.sun.setFill()
+        UIBezierPath(ovalIn: CGRect(x: 760, y: -40, width: 320, height: 320)).fill()
+        JFColor.grass.setFill()
+        UIBezierPath(rect: CGRect(x: 0, y: 870, width: 1024, height: 154)).fill()
+
+        // Leg from the left edge, bent at the ankle, with the boot under the fruit.
+        func limb(_ a: CGPoint, _ b: CGPoint, _ width: CGFloat, _ color: UIColor) {
+            let path = UIBezierPath()
+            path.move(to: a); path.addLine(to: b)
+            path.lineWidth = width; path.lineCapStyle = .round
+            color.setStroke(); path.stroke()
+        }
+        limb(CGPoint(x: -80, y: 560), CGPoint(x: 330, y: 790), 210, .white)
+        limb(CGPoint(x: -80, y: 560), CGPoint(x: 120, y: 672), 214, JFColor.brand)
+        let boot = UIBezierPath()
+        boot.move(to: CGPoint(x: 250, y: 700))
+        boot.addCurve(to: CGPoint(x: 520, y: 770), controlPoint1: CGPoint(x: 330, y: 700), controlPoint2: CGPoint(x: 420, y: 770))
+        boot.addLine(to: CGPoint(x: 740, y: 742))
+        boot.addCurve(to: CGPoint(x: 780, y: 900), controlPoint1: CGPoint(x: 880, y: 740), controlPoint2: CGPoint(x: 880, y: 890))
+        boot.addLine(to: CGPoint(x: 330, y: 930))
+        boot.addCurve(to: CGPoint(x: 250, y: 700), controlPoint1: CGPoint(x: 200, y: 930), controlPoint2: CGPoint(x: 190, y: 790))
+        boot.close()
+        JFColor.ink.setFill(); boot.fill()
+        let sole = UIBezierPath(roundedRect: CGRect(x: 262, y: 888, width: 570, height: 50), cornerRadius: 25)
+        JFColor.sun.setFill(); sole.fill()
+        for i in 0..<3 {
+            let x = 470 + CGFloat(i) * 62
+            limb(CGPoint(x: x, y: 800), CGPoint(x: x + 34, y: 842), 18, .white)
+        }
+
+        // The fruit, tilted, big enough to read at 29 points.
+        ctx.saveGState()
+        ctx.translateBy(x: 560, y: 400)
+        ctx.rotate(by: -0.3)
+        ctx.translateBy(x: -290, y: -290)
+        FruitArt.draw(.watermelon, in: ctx, size: 580)
+        ctx.restoreGState()
+    }
+}
+#endif
 
 #Preview {
     StartViewNew()

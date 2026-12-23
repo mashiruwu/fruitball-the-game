@@ -1464,6 +1464,38 @@
           }
         }
       }
+    },
+    "I scored %lld in Juggling Fruits! Can you beat it?": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fiz %lld pontos no Juggling Fruits! Consegue passar?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Hice %lld puntos en Juggling Fruits! ¿Puedes superarlo?"
+          }
+        }
+      }
+    },
+    "Share": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartilhar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

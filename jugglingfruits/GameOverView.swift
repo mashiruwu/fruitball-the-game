@@ -49,9 +49,7 @@ struct GameOverView: View {
             if model.coinsThisRun > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { SFX.shared.play(.coin, volume: 0.7) }
             }
-            if model.usedContinue || !adMobManager.rewardedAdIsReady {
-                adMobManager.showInterstitialAfterGameOverIfNeeded()
-            }
+            adMobManager.countGameOver()
         }
     }
 
@@ -157,13 +155,13 @@ struct GameOverView: View {
                         Button(action: onPlayers) { Label("Players", systemImage: "tshirt.fill") }
                             .buttonStyle(JFButtonStyle(color: .white, textColor: JF.ink, height: 48))
                     }
-                    Button {
-                        GameService.shared.showLeaderboard()
-                    } label: {
-                        Label("Leaderboard", systemImage: "list.number")
-                            .jfFont(15, .heavy)
-                            .foregroundStyle(JF.inkSoft)
-                            .frame(minHeight: 44)
+                    buttonRow {
+                        Button {
+                            GameService.shared.showLeaderboard()
+                        } label: { textLabel("Leaderboard", icon: "list.number") }
+                        ShareLink(item: "\(String(localized: "I scored \(model.score) in Juggling Fruits! Can you beat it?")) https://apps.apple.com/app/id6479994815") {
+                            textLabel("Share", icon: "square.and.arrow.up")
+                        }
                     }
                 }
             }
@@ -173,6 +171,16 @@ struct GameOverView: View {
             .jfShadow()
             .padding(.horizontal, 22)
             .padding(.vertical, 12)
+    }
+
+    private func textLabel(_ title: LocalizedStringKey, icon: String) -> some View {
+        Label(title, systemImage: icon)
+            .jfFont(15, .heavy)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(JF.inkSoft)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
     }
 
     private func stat(title: LocalizedStringKey, value: Int, tint: Color) -> some View {
