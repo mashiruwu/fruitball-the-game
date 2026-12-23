@@ -8,7 +8,7 @@ Juggling Fruits has no account and we run no servers of our own. Your best score
 
 **Game Center.** If you are signed in, your best score is sent to Apple's Game Center to appear in the ranking, under [Apple's privacy policy](https://www.apple.com/legal/privacy/).
 
-**Your choices.** Deleting the app deletes everything it saved on your device. Questions: [open an issue](https://github.com/dhenrickcandido/fruitball-the-game/issues).
+**Your choices.** Deleting the app deletes everything it saved on your device. Questions: [open an issue](https://github.com/mashiruwu/fruitball-the-game/issues).
 
 ## Português
 
@@ -18,7 +18,7 @@ O Juggling Fruits não tem cadastro e não usa servidores nossos. Seu recorde, m
 
 **Game Center.** Se você estiver conectado, seu recorde é enviado ao Game Center da Apple para aparecer no ranking, conforme a [política de privacidade da Apple](https://www.apple.com/legal/privacy/).
 
-**Suas escolhas.** Apagar o app apaga tudo o que ele salvou no aparelho. Dúvidas: [abra uma issue](https://github.com/dhenrickcandido/fruitball-the-game/issues).
+**Suas escolhas.** Apagar o app apaga tudo o que ele salvou no aparelho. Dúvidas: [abra uma issue](https://github.com/mashiruwu/fruitball-the-game/issues).
 
 ## Español
 
@@ -28,4 +28,4 @@ Juggling Fruits no tiene cuentas y no usa servidores propios. Tu récord, moneda
 
 **Game Center.** Si has iniciado sesión, tu récord se envía a Game Center de Apple para aparecer en la clasificación, según la [política de privacidad de Apple](https://www.apple.com/legal/privacy/).
 
-**Tus opciones.** Al borrar la app se borra todo lo que guardó en el dispositivo. Dudas: [abre una incidencia](https://github.com/dhenrickcandido/fruitball-the-game/issues).
+**Tus opciones.** Al borrar la app se borra todo lo que guardó en el dispositivo. Dudas: [abre una incidencia](https://github.com/mashiruwu/fruitball-the-game/issues).
