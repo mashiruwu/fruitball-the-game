@@ -1593,22 +1593,6 @@
         }
       }
     },
-    "Martangerine": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Martangerina"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Martangerina"
-          }
-        }
-      }
-    },
     "Zidate": {
       "localizations": {
         "pt-BR": {
@@ -1641,34 +1625,18 @@
         }
       }
     },
-    "Vini Juice Jr.": {
+    "Pearadona": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vini Jaca Jr."
+            "value": "Amoradona"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vini Jugo Jr."
-          }
-        }
-      }
-    },
-    "Pelemon": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pelêssego"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pelemelón"
+            "value": "Moradona"
           }
         }
       }

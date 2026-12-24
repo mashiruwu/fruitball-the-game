@@ -18,7 +18,7 @@ Keep real player, club and league names out of this page.
 **Promotional Text**
 
 ```
-Version 3.0 is here: a brand-new look, real kick physics, sound effects and 12 funny players to unlock. How many kicks can you do?
+Version 3.0 is here: a brand-new look, the classic kick, sound effects and 10 funny players to unlock. How many kicks can you do?
 ```
 
 **What's New**
@@ -26,10 +26,10 @@ Version 3.0 is here: a brand-new look, real kick physics, sound effects and 12 f
 ```
 A whole new Juggling Fruits!
 • Brand-new art, drawn from scratch
-• Real kick physics: every fruit bounces its own way
+• The classic kick is back: one tap, one swing
 • Every kick is one point: how high can you go?
 • Three daily missions that pay coins
-• 12 funny players to unlock with your coins
+• 10 funny players to unlock with your coins
 • Sound effects, with a mute button
 • Now in Portuguese and Spanish
 ```
@@ -41,17 +41,17 @@ Keep the fruit in the air! Tap to kick and don't let it hit the grass.
 
 Juggling Fruits is a one-tap keepie uppie game. Time each kick as the fruit drops, keep the streak alive and beat your best score.
 
-EVERY FRUIT FEELS DIFFERENT
-Oranges bounce, lemons skid, watermelons are heavy and pineapples tumble off their crown. A new fruit comes in every 10 points, and the game speeds up as you go.
+A NEW FRUIT EVERY 10 POINTS
+Start with an orange and work your way up to the pineapple. Each fruit has its own look, size and splash of juice.
 
 PERFECT KICKS
-Strike the fruit square and fast for a PERFECT. Some daily missions ask for a few in the same run.
+Hit the fruit with your boot for a PERFECT. Some daily missions ask for a few in the same run.
 
 DAILY MISSIONS
 Three small goals every day, each one paying extra coins.
 
 UNLOCK PLAYERS
-Every kick earns a coin. Spend them on 12 funny players, each with their own kit and hairstyle.
+Every kick earns a coin. Spend them on 10 funny players, each with their own kit and hairstyle.
 
 CHALLENGE YOUR FRIENDS
 Climb the Game Center ranking and show who has the best touch.
@@ -75,7 +75,7 @@ The players are parodies made for fun and are not affiliated with any real playe
 **Promotional Text**
 
 ```
-Chegou a versão 3.0: visual novo, física de chute de verdade, efeitos sonoros e 12 jogadores divertidos para liberar. Quantas embaixadinhas você faz?
+Chegou a versão 3.0: visual novo, o chute clássico, efeitos sonoros e 10 jogadores divertidos para liberar. Quantas embaixadinhas você faz?
 ```
 
 **What's New**
@@ -83,10 +83,10 @@ Chegou a versão 3.0: visual novo, física de chute de verdade, efeitos sonoros 
 ```
 Um Juggling Fruits todo novo!
 • Arte nova, desenhada do zero
-• Física de chute de verdade: cada fruta quica do seu jeito
+• O chute clássico está de volta: um toque, uma embaixadinha
 • Cada chute vale um ponto: até onde você vai?
 • Três missões por dia que dão moedas
-• 12 jogadores divertidos para liberar com suas moedas
+• 10 jogadores divertidos para liberar com suas moedas
 • Efeitos sonoros, com botão de mudo
 • Agora em português e espanhol
 ```
@@ -98,17 +98,17 @@ Não deixe a fruta cair! Toque para chutar e não deixe ela tocar a grama.
 
 Juggling Fruits é um jogo de embaixadinhas com um toque só. Acerte o tempo de cada chute enquanto a fruta cai, mantenha a sequência e bata seu recorde.
 
-CADA FRUTA É DIFERENTE
-A laranja quica, o limão escorrega, a melancia é pesada e o abacaxi tomba pela coroa. Uma fruta nova chega a cada 10 pontos, e o jogo acelera conforme você avança.
+UMA FRUTA NOVA A CADA 10 PONTOS
+Comece com a laranja e chegue até o abacaxi. Cada fruta tem seu visual, seu tamanho e seu respingo de suco.
 
 CHUTES PERFEITOS
-Acerte a fruta em cheio e com força para um PERFEITO. Algumas missões do dia pedem vários na mesma partida.
+Acerte a fruta com a chuteira para um PERFEITO. Algumas missões do dia pedem vários na mesma partida.
 
 MISSÕES DO DIA
 Três metas curtas por dia, cada uma com moedas extras.
 
 LIBERE JOGADORES
-Cada embaixadinha vale uma moeda. Troque por 12 jogadores divertidos, cada um com seu uniforme e cabelo.
+Cada embaixadinha vale uma moeda. Troque por 10 jogadores divertidos, cada um com seu uniforme e cabelo.
 
 DESAFIE SEUS AMIGOS
 Suba no ranking do Game Center e mostre quem tem o melhor toque de bola.
@@ -132,7 +132,7 @@ Os jogadores são paródias feitas por diversão e não têm vínculo com nenhum
 **Promotional Text**
 
 ```
-Llega la versión 3.0: nuevo diseño, física de patada real, efectos de sonido y 12 jugadores divertidos para desbloquear. ¿Cuántos toques puedes dar?
+Llega la versión 3.0: nuevo diseño, la patada clásica, efectos de sonido y 10 jugadores divertidos para desbloquear. ¿Cuántos toques puedes dar?
 ```
 
 **What's New**
@@ -140,10 +140,10 @@ Llega la versión 3.0: nuevo diseño, física de patada real, efectos de sonido 
 ```
 ¡Un Juggling Fruits totalmente nuevo!
 • Arte nuevo, dibujado desde cero
-• Física de patada real: cada fruta rebota a su manera
+• Vuelve la patada clásica: un toque, una patada
 • Cada toque vale un punto: ¿hasta dónde llegas?
 • Tres misiones al día que dan monedas
-• 12 jugadores divertidos para desbloquear con tus monedas
+• 10 jugadores divertidos para desbloquear con tus monedas
 • Efectos de sonido, con botón para silenciar
 • Ahora en portugués y español
 ```
@@ -155,17 +155,17 @@ Llega la versión 3.0: nuevo diseño, física de patada real, efectos de sonido 
 
 Juggling Fruits es un juego de toques con un solo dedo. Calcula cada patada mientras la fruta cae, mantén la racha y supera tu récord.
 
-CADA FRUTA ES DISTINTA
-La naranja rebota, el limón resbala, la sandía pesa y la piña se tambalea sobre su corona. Cada 10 puntos llega una fruta nueva, y el juego se acelera a medida que avanzas.
+UNA FRUTA NUEVA CADA 10 PUNTOS
+Empieza con la naranja y llega hasta la piña. Cada fruta tiene su aspecto, su tamaño y su salpicadura de jugo.
 
 TOQUES PERFECTOS
-Golpea la fruta de lleno y con fuerza para lograr un PERFECTO. Algunas misiones del día piden varios en la misma partida.
+Dale a la fruta con la bota para lograr un PERFECTO. Algunas misiones del día piden varios en la misma partida.
 
 MISIONES DIARIAS
 Tres metas cortas cada día, cada una con monedas extra.
 
 DESBLOQUEA JUGADORES
-Cada toque te da una moneda. Gástalas en 12 jugadores divertidos, cada uno con su equipación y peinado.
+Cada toque te da una moneda. Gástalas en 10 jugadores divertidos, cada uno con su equipación y peinado.
 
 RETA A TUS AMIGOS
 Sube en la clasificación de Game Center y demuestra quién tiene el mejor toque.
