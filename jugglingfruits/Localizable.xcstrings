@@ -1465,22 +1465,6 @@
         }
       }
     },
-    "Made-up players, just for fun. Not affiliated with any real player, club or league.": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jogadores inventados, só por diversão. Sem vínculo com nenhum jogador, clube ou liga reais."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jugadores inventados, solo por diversión. Sin relación con ningún jugador, club o liga reales."
-          }
-        }
-      }
-    },
     "Captain Pulp": {
       "localizations": {
         "pt-BR": {
@@ -1497,178 +1481,194 @@
         }
       }
     },
-    "Coconut Beard": {
+    "Parody players, made for fun. Not affiliated with any real player, club or league.": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barba de Coco"
+            "value": "Jogadores de paródia, feitos por diversão. Sem vínculo com nenhum jogador, clube ou liga reais."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barba de Coco"
+            "value": "Jugadores de parodia, hechos por diversión. Sin relación con ningún jugador, club o liga reales."
           }
         }
       }
     },
-    "Count Watermelon": {
+    "Messy Melon": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conde Melancia"
+            "value": "Messirica"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conde Sandía"
+            "value": "Messandía"
           }
         }
       }
     },
-    "Punk Pineapple": {
+    "Pomegronaldo": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Punk Abacaxi"
+            "value": "Romãnaldo"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Punk Piña"
+            "value": "Granaldo"
           }
         }
       }
     },
-    "Comet Starfruit": {
+    "Neymango Jr.": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cometa Carambola"
+            "value": "Neymanga Jr."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cometa Carambola"
+            "value": "Neymango Jr."
           }
         }
       }
     },
-    "Dragonfruit Wizard": {
+    "Grapenaldinho": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mago Pitaya"
+            "value": "Ronalduvinha"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mago Pitaya"
+            "value": "Uvaldinho"
           }
         }
       }
     },
-    "Giant Lychee": {
+    "Mbapple": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gigante Lichia"
+            "value": "Mbapera"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gigante Lichi"
+            "value": "Mbapera"
           }
         }
       }
     },
-    "Hurricane Mango": {
+    "Haalychee": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Furacão Manga"
+            "value": "Haalaranja"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Huracán Mango"
+            "value": "Haalimón"
           }
         }
       }
     },
-    "Blueberry Monk": {
+    "Martangerine": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Monge Mirtilo"
+            "value": "Martangerina"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Monje Arándano"
+            "value": "Martangerina"
           }
         }
       }
     },
-    "Baron Pear": {
+    "Zidate": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barão Pera"
+            "value": "Zidamasco"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Barón Pera"
+            "value": "Zidátil"
           }
         }
       }
     },
-    "Lemon Ninja": {
+    "Beckiwi": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninja Limão"
+            "value": "Beckiwi"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninja Limón"
+            "value": "Beckiwi"
           }
         }
       }
     },
-    "Sultan Passionfruit": {
+    "Vini Juice Jr.": {
       "localizations": {
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sultão Maracujá"
+            "value": "Vini Jaca Jr."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sultán Maracuyá"
+            "value": "Vini Jugo Jr."
+          }
+        }
+      }
+    },
+    "Pelemon": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelêssego"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelemelón"
           }
         }
       }
