@@ -191,8 +191,7 @@ struct StartViewNew: View {
     @State private var best = UserDefaults.standard.integer(forKey: "highscore")
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Short screens (iPhone SE, mini) get a smaller player so nothing is pushed off screen.
-    private var tall: Bool { UIScreen.main.bounds.height > 840 }
+    /// Short screens (iPhone SE, mini) get a smaller logo so nothing is pushed off screen.
     private var compactHeight: Bool { UIScreen.main.bounds.height < 700 || typeSize.isAccessibilitySize }
 
     var body: some View {
@@ -240,28 +239,6 @@ struct StartViewNew: View {
                 Spacer(minLength: 10)
 
                 logo
-
-                Spacer(minLength: 10)
-
-                Button { showPlayers = true } label: {
-                    VStack(spacing: 6) {
-                        Image(uiImage: PlayerArt.preview(store.selected))
-                            .resizable()
-                            .scaledToFit()
-                            .frame(height: compactHeight ? 130 : tall ? 240 : 190)
-                        HStack(spacing: 6) {
-                            Text(verbatim: store.selected.name)
-                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .black))
-                        }
-                        .jfFont(17, .black)
-                        .foregroundStyle(JF.ink)
-                        .padding(.horizontal, 14).padding(.vertical, 8)
-                        .background(.white, in: Capsule())
-                        .jfShadow()
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Player: \(store.selected.name). Change player"))
 
                 Spacer(minLength: 16)
 
@@ -323,18 +300,18 @@ struct StartViewNew: View {
 
     private var logo: some View {
         VStack(spacing: -10) {
-            HStack(spacing: 4) {
+            HStack(spacing: 8) {
                 ForEach([FruitKind.apple, .orange, .watermelon], id: \.self) { kind in
-                    Image(uiImage: kind.image(size: 46))
+                    Image(uiImage: kind.image(size: compactHeight ? 60 : 84))
                         .rotationEffect(.degrees(kind == .orange ? 0 : (kind == .apple ? -14 : 14)))
-                        .offset(y: bounce ? (kind == .orange ? -12 : -4) : 0)
+                        .offset(y: bounce ? (kind == .orange ? -22 : -6) : 0)
                 }
             }
             .padding(.bottom, 14)
             Text(verbatim: "JUGGLING")
-                .font(.system(size: compactHeight ? 38 : 46, weight: .black, design: .rounded))
+                .font(.system(size: compactHeight ? 42 : 54, weight: .black, design: .rounded))
             Text(verbatim: "FRUITS")
-                .font(.system(size: compactHeight ? 50 : 62, weight: .black, design: .rounded))
+                .font(.system(size: compactHeight ? 56 : 74, weight: .black, design: .rounded))
                 .foregroundStyle(JF.brand)
         }
         .foregroundStyle(.white)

@@ -89,7 +89,7 @@ struct GameSceneView: View {
         .onChange(of: model.score) { score in
             defer { lastScore = score }
             guard !ScreenshotMode.isOn, model.phase == .playing else { return }
-            missions.scoreChanged(from: lastScore, to: score)
+            missions.scoreChanged(from: lastScore, to: score, perfect: model.lastKickWasPerfect)
         }
         .animation(.easeOut(duration: 0.2), value: model.phase)
         .animation(.easeOut(duration: 0.2), value: model.isPaused)
@@ -98,7 +98,7 @@ struct GameSceneView: View {
         .onAppear {
             guard scene == nil else { return }
             let screen = UIScreen.main.bounds.size
-            let width: CGFloat = 390
+            let width: CGFloat = 288 // the 2.1 scene width
             let newScene = GameScene(size: CGSize(width: width, height: (width * screen.height / screen.width).rounded()), model: model)
             scene = newScene
         }
