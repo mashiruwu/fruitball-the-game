@@ -346,7 +346,7 @@ struct PlayersView: View {
                         }
                     }
 
-                    Text("Parody players, made for fun. Not affiliated with any real player, club or league.")
+                    Text("Made-up players, just for fun. Not affiliated with any real player, club or league.")
                         .jfFont(12, .medium, relativeTo: .footnote)
                         .foregroundStyle(JF.inkSoft)
                         .padding(.top, 6)

@@ -775,22 +775,6 @@
         }
       }
     },
-    "Parody players, made for fun. Not affiliated with any real player, club or league.": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jogadores de paródia, feitos por diversão. Sem vínculo com nenhum jogador, clube ou liga reais."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jugadores de parodia, hechos por diversión. Sin relación con ningún jugador, club o liga reales."
-          }
-        }
-      }
-    },
     "Pause": {
       "localizations": {
         "pt-BR": {
@@ -1477,6 +1461,214 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compartir"
+          }
+        }
+      }
+    },
+    "Made-up players, just for fun. Not affiliated with any real player, club or league.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jogadores inventados, só por diversão. Sem vínculo com nenhum jogador, clube ou liga reais."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jugadores inventados, solo por diversión. Sin relación con ningún jugador, club o liga reales."
+          }
+        }
+      }
+    },
+    "Captain Pulp": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capitão Bagaço"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capitán Pulpa"
+          }
+        }
+      }
+    },
+    "Coconut Beard": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barba de Coco"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barba de Coco"
+          }
+        }
+      }
+    },
+    "Count Watermelon": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conde Melancia"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conde Sandía"
+          }
+        }
+      }
+    },
+    "Punk Pineapple": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punk Abacaxi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punk Piña"
+          }
+        }
+      }
+    },
+    "Comet Starfruit": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cometa Carambola"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cometa Carambola"
+          }
+        }
+      }
+    },
+    "Dragonfruit Wizard": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mago Pitaya"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mago Pitaya"
+          }
+        }
+      }
+    },
+    "Giant Lychee": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gigante Lichia"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gigante Lichi"
+          }
+        }
+      }
+    },
+    "Hurricane Mango": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Furacão Manga"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huracán Mango"
+          }
+        }
+      }
+    },
+    "Blueberry Monk": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monge Mirtilo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monje Arándano"
+          }
+        }
+      }
+    },
+    "Baron Pear": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barão Pera"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barón Pera"
+          }
+        }
+      }
+    },
+    "Lemon Ninja": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninja Limão"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninja Limón"
+          }
+        }
+      }
+    },
+    "Sultan Passionfruit": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sultão Maracujá"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sultán Maracuyá"
           }
         }
       }

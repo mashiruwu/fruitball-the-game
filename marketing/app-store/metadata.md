@@ -4,8 +4,8 @@ Paste each block into App Store Connect for its language. Limits: name and subti
 keywords 100 (comma separated, no spaces after commas, no words already in the name),
 promotional text 170, What's New and description 4,000. `check-metadata.py` checks these limits.
 
-No real player, club or league names appear here on purpose: the in-game parody players are a
-review risk under guideline 5.2.1, and putting their real names in metadata would make it worse.
+The players are made-up fruit heroes. Keep real player, club and league names out of the game and of
+this page (guideline 5.2.1).
 
 ## English (U.S.)
 
@@ -61,7 +61,7 @@ Climb the Game Center ranking and show who has the best touch.
 • Sound effects that respect the silent switch
 • Free to play, with ads
 
-The players are parodies made for fun and are not affiliated with any real player, club or league.
+The players are made up, just for fun, and are not affiliated with any real player, club or league.
 ```
 
 ## Portuguese (Brazil)
@@ -118,7 +118,7 @@ Suba no ranking do Game Center e mostre quem tem o melhor toque de bola.
 • Efeitos sonoros que respeitam o modo silencioso
 • Grátis, com anúncios
 
-Os jogadores são paródias feitas por diversão e não têm vínculo com nenhum jogador, clube ou liga reais.
+Os jogadores são inventados, só por diversão, e não têm vínculo com nenhum jogador, clube ou liga reais.
 ```
 
 ## Spanish (Spain and Mexico)
@@ -175,7 +175,7 @@ Sube en la clasificación de Game Center y demuestra quién tiene el mejor toque
 • Efectos de sonido que respetan el modo silencio
 • Gratis, con anuncios
 
-Los jugadores son parodias hechas por diversión y no tienen relación con ningún jugador, club o liga reales.
+Los jugadores son inventados, solo por diversión, y no tienen relación con ningún jugador, club o liga reales.
 ```
 
 ## Screenshots

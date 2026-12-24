@@ -274,7 +274,7 @@ enum FruitArt {
 
 // MARK: - Players (skins)
 
-/// Parody players: names bent just enough to be funny while you can still tell who inspired them.
+/// Made-up fruit heroes. The ids are older than the names and stay, because unlocked players are saved by id.
 struct PlayerSkin: Identifiable, Equatable {
     enum Hair { case short, slick, mohawk, bald, bun, curlyLong, ponytail, spiky, curlyShort }
     enum Extra { case none, beard, crown, headband, stubble }
@@ -295,40 +295,40 @@ struct PlayerSkin: Identifiable, Equatable {
     var bigSmile = false
 
     static let roster: [PlayerSkin] = [
-        PlayerSkin(id: "rookie", name: "Fruta FC", number: 1, price: 0,
+        PlayerSkin(id: "rookie", name: String(localized: "Captain Pulp"), number: 1, price: 0,
                    jersey: UIColor(hex: 0xFF7A2F), shorts: UIColor(hex: 0x1E1B2E), socks: UIColor(hex: 0xFF7A2F), boots: UIColor(hex: 0x1E1B2E), skinTone: UIColor(hex: 0xE8B48A),
                    hair: .short, hairColor: UIColor(hex: 0x4A2E1A)),
-        PlayerSkin(id: "messy", name: "Messy", number: 10, price: 60,
+        PlayerSkin(id: "messy", name: String(localized: "Coconut Beard"), number: 10, price: 60,
                    jersey: UIColor(hex: 0x8FCBF5), stripes: .white, shorts: UIColor(hex: 0x1E1B2E), socks: .white, boots: UIColor(hex: 0xFF5A5A), skinTone: UIColor(hex: 0xEBC09A),
                    hair: .short, hairColor: UIColor(hex: 0x5A3A22), extra: .beard),
-        PlayerSkin(id: "rolando", name: "Cristiano Rolando", number: 7, price: 120,
+        PlayerSkin(id: "rolando", name: String(localized: "Count Watermelon"), number: 7, price: 120,
                    jersey: UIColor(hex: 0xE3262E), shorts: UIColor(hex: 0x16823A), socks: UIColor(hex: 0xE3262E), boots: UIColor(hex: 0xFFD23D), skinTone: UIColor(hex: 0xD9A57A),
                    hair: .slick, hairColor: UIColor(hex: 0x1C1410)),
-        PlayerSkin(id: "neymer", name: "Neymer Jr.", number: 10, price: 200,
+        PlayerSkin(id: "neymer", name: String(localized: "Punk Pineapple"), number: 10, price: 200,
                    jersey: UIColor(hex: 0xFFDC2E), shorts: UIColor(hex: 0x1F4FC9), socks: .white, boots: UIColor(hex: 0xFF6AD5), skinTone: UIColor(hex: 0xC98C5E),
                    hair: .mohawk, hairColor: UIColor(hex: 0xF5DC8A)),
-        PlayerSkin(id: "dentinho", name: "Ronaldentinho", number: 10, price: 300,
+        PlayerSkin(id: "dentinho", name: String(localized: "Comet Starfruit"), number: 10, price: 300,
                    jersey: UIColor(hex: 0xFFDC2E), shorts: UIColor(hex: 0x1F4FC9), socks: .white, boots: .white, skinTone: UIColor(hex: 0x8D5A3B),
                    hair: .curlyLong, hairColor: UIColor(hex: 0x1A1210), extra: .headband, bigSmile: true),
-        PlayerSkin(id: "mbaguete", name: "Kylian Mbaguete", number: 10, price: 400,
+        PlayerSkin(id: "mbaguete", name: String(localized: "Dragonfruit Wizard"), number: 10, price: 400,
                    jersey: UIColor(hex: 0x1F2E6B), shorts: .white, socks: UIColor(hex: 0xE3262E), boots: UIColor(hex: 0x4DE0C8), skinTone: UIColor(hex: 0x7A4B30),
                    hair: .bald, hairColor: UIColor(hex: 0x1A1210)),
-        PlayerSkin(id: "haalao", name: "Erling Haalão", number: 9, price: 550,
+        PlayerSkin(id: "haalao", name: String(localized: "Giant Lychee"), number: 9, price: 550,
                    jersey: UIColor(hex: 0x8FD0F2), shorts: .white, socks: UIColor(hex: 0x8FD0F2), boots: UIColor(hex: 0xFFD23D), skinTone: UIColor(hex: 0xF2CBA8),
                    hair: .bun, hairColor: UIColor(hex: 0xF1D58A)),
-        PlayerSkin(id: "martinha", name: "Martinha", number: 10, price: 700,
+        PlayerSkin(id: "martinha", name: String(localized: "Hurricane Mango"), number: 10, price: 700,
                    jersey: UIColor(hex: 0xFFDC2E), shorts: UIColor(hex: 0x1F4FC9), socks: .white, boots: UIColor(hex: 0xFF5AA0), skinTone: UIColor(hex: 0xA86F48),
                    hair: .ponytail, hairColor: UIColor(hex: 0x2A1A12)),
-        PlayerSkin(id: "zidone", name: "Zinedine Zidone", number: 5, price: 850,
+        PlayerSkin(id: "zidone", name: String(localized: "Blueberry Monk"), number: 5, price: 850,
                    jersey: .white, shorts: UIColor(hex: 0x1F2E6B), socks: .white, boots: UIColor(hex: 0x1E1B2E), skinTone: UIColor(hex: 0xD8A981),
                    hair: .bald, hairColor: UIColor(hex: 0x3A2A20), extra: .stubble),
-        PlayerSkin(id: "peckham", name: "David Peckham", number: 23, price: 1000,
+        PlayerSkin(id: "peckham", name: String(localized: "Baron Pear"), number: 23, price: 1000,
                    jersey: .white, shorts: .white, socks: .white, boots: UIColor(hex: 0x1E1B2E), skinTone: UIColor(hex: 0xF2CBA8),
                    hair: .spiky, hairColor: UIColor(hex: 0xE8C26A)),
-        PlayerSkin(id: "vini", name: "Vini Jr. Jr.", number: 7, price: 1200,
+        PlayerSkin(id: "vini", name: String(localized: "Lemon Ninja"), number: 7, price: 1200,
                    jersey: .white, shorts: .white, socks: .white, boots: UIColor(hex: 0x4DE0C8), skinTone: UIColor(hex: 0x6E4329),
                    hair: .curlyShort, hairColor: UIColor(hex: 0x14100E)),
-        PlayerSkin(id: "pele", name: "Pelê", number: 10, price: 1500,
+        PlayerSkin(id: "pele", name: String(localized: "Sultan Passionfruit"), number: 10, price: 1500,
                    jersey: UIColor(hex: 0xFFDC2E), shorts: UIColor(hex: 0x1F4FC9), socks: .white, boots: UIColor(hex: 0x1E1B2E), skinTone: UIColor(hex: 0x6E4329),
                    hair: .curlyShort, hairColor: UIColor(hex: 0x14100E), extra: .crown),
     ]
