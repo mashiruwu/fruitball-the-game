@@ -89,7 +89,7 @@ struct GameSceneView: View {
         .onChange(of: model.score) { score in
             defer { lastScore = score }
             guard !ScreenshotMode.isOn, model.phase == .playing else { return }
-            missions.scoreChanged(from: lastScore, to: score)
+            missions.scoreChanged(from: lastScore, to: score, perfect: model.lastKickWasPerfect)
         }
         .animation(.easeOut(duration: 0.2), value: model.phase)
         .animation(.easeOut(duration: 0.2), value: model.isPaused)

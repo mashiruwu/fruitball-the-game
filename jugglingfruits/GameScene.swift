@@ -799,19 +799,17 @@ final class GameModel: ObservableObject {
     @Published var usedContinue = false
     /// Coins of this run already added to the wallet (a rewarded continue ends the run twice).
     private var coinsBanked = 0
-    private var comboMultiplier = 1
+    /// Set before `score` changes, so whoever watches the score knows how the kick was.
+    private(set) var lastKickWasPerfect = false
 
-    /// Consecutive perfect kicks score double, triple, and up to five times the normal point.
-    /// Each kick still awards one coin. A normal kick or a dropped fruit breaks the combo.
-    func recordKick(perfect: Bool) -> Int {
-        comboMultiplier = perfect ? min(comboMultiplier + 1, 5) : 1
-        score += comboMultiplier
+    /// Every kick is worth one point and one coin. PERFECT is praise, and counts for the daily mission.
+    func recordKick(perfect: Bool) {
+        lastKickWasPerfect = perfect
+        score += 1
         coinsThisRun += 1
-        return comboMultiplier
     }
 
     func finishRun() {
-        comboMultiplier = 1
         if score > best {
             best = score
             isNewBest = true
@@ -828,7 +826,7 @@ final class GameModel: ObservableObject {
     }
 
     func resetRun() {
-        comboMultiplier = 1
+        lastKickWasPerfect = false
         score = 0
         coinsThisRun = 0
         coinsBanked = 0
@@ -1156,9 +1154,9 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
     private func scoreKick() {
         let perfect = bootTouch
-        let multiplier = model.recordKick(perfect: perfect)
+        model.recordKick(perfect: perfect)
         if perfect {
-            popText("\(String(localized: "PERFECT!")) ×\(multiplier)", color: JFColor.perfect, at: fruitNode.position)
+            popText(String(localized: "PERFECT!"), color: JFColor.perfect, at: fruitNode.position)
             SFX.shared.play(.perfect)
         }
         let next = FruitKind.forScore(model.score)
@@ -1247,7 +1245,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         fruitNode.zRotation = -0.25
         frozen = true
         if perfect {
-            popText("\(String(localized: "PERFECT!")) ×3", color: JFColor.perfect, at: fruitNode.position)
+            popText(String(localized: "PERFECT!"), color: JFColor.perfect, at: fruitNode.position)
         } else {
             popText(model.fruit.name, color: .white, at: CGPoint(x: size.width / 2, y: size.height * 0.55), big: true)
         }

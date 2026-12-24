@@ -27,7 +27,7 @@ Version 3.0 is here: a brand-new look, real kick physics, sound effects and 12 f
 A whole new Juggling Fruits!
 • Brand-new art, drawn from scratch
 • Real kick physics: every fruit bounces its own way
-• PERFECT kicks in a row score up to five times as much
+• Every kick is one point: how high can you go?
 • Three daily missions that pay coins
 • 12 funny players to unlock with your coins
 • Sound effects, with a mute button
@@ -45,7 +45,7 @@ EVERY FRUIT FEELS DIFFERENT
 Oranges bounce, lemons skid, watermelons are heavy and pineapples tumble off their crown. A new fruit comes in every 10 points, and the game speeds up as you go.
 
 PERFECT KICKS
-Strike the fruit square and fast for a PERFECT. Land several in a row and each one scores up to five times as much.
+Strike the fruit square and fast for a PERFECT. Some daily missions ask for a few in the same run.
 
 DAILY MISSIONS
 Three small goals every day, each one paying extra coins.
@@ -84,7 +84,7 @@ Chegou a versão 3.0: visual novo, física de chute de verdade, efeitos sonoros 
 Um Juggling Fruits todo novo!
 • Arte nova, desenhada do zero
 • Física de chute de verdade: cada fruta quica do seu jeito
-• Chutes PERFEITOS em sequência valem até cinco vezes mais
+• Cada chute vale um ponto: até onde você vai?
 • Três missões por dia que dão moedas
 • 12 jogadores divertidos para liberar com suas moedas
 • Efeitos sonoros, com botão de mudo
@@ -102,7 +102,7 @@ CADA FRUTA É DIFERENTE
 A laranja quica, o limão escorrega, a melancia é pesada e o abacaxi tomba pela coroa. Uma fruta nova chega a cada 10 pontos, e o jogo acelera conforme você avança.
 
 CHUTES PERFEITOS
-Acerte a fruta em cheio e com força para um PERFEITO. Faça vários seguidos e cada um vale até cinco vezes mais.
+Acerte a fruta em cheio e com força para um PERFEITO. Algumas missões do dia pedem vários na mesma partida.
 
 MISSÕES DO DIA
 Três metas curtas por dia, cada uma com moedas extras.
@@ -141,7 +141,7 @@ Llega la versión 3.0: nuevo diseño, física de patada real, efectos de sonido 
 ¡Un Juggling Fruits totalmente nuevo!
 • Arte nuevo, dibujado desde cero
 • Física de patada real: cada fruta rebota a su manera
-• Los toques PERFECTOS seguidos valen hasta cinco veces más
+• Cada toque vale un punto: ¿hasta dónde llegas?
 • Tres misiones al día que dan monedas
 • 12 jugadores divertidos para desbloquear con tus monedas
 • Efectos de sonido, con botón para silenciar
@@ -159,7 +159,7 @@ CADA FRUTA ES DISTINTA
 La naranja rebota, el limón resbala, la sandía pesa y la piña se tambalea sobre su corona. Cada 10 puntos llega una fruta nueva, y el juego se acelera a medida que avanzas.
 
 TOQUES PERFECTOS
-Golpea la fruta de lleno y con fuerza para lograr un PERFECTO. Encadena varios y cada uno vale hasta cinco veces más.
+Golpea la fruta de lleno y con fuerza para lograr un PERFECTO. Algunas misiones del día piden varios en la misma partida.
 
 MISIONES DIARIAS
 Tres metas cortas cada día, cada una con monedas extra.

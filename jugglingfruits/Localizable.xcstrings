@@ -887,22 +887,6 @@
         }
       }
     },
-    "Player: %@. Change player": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jogador: %@. Trocar jogador"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jugador: %@. Cambiar jugador"
-          }
-        }
-      }
-    },
     "Players": {
       "localizations": {
         "pt-BR": {

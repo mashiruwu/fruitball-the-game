@@ -3,24 +3,24 @@ import Testing
 @testable import jugglingfruits
 
 @MainActor struct GameRulesTests {
-    @Test func perfectKicksBuildAComboUpToFive() {
+    @Test func everyKickIsWorthOnePointAndOneCoin() {
         let model = GameModel()
-        #expect((1...6).map { _ in model.recordKick(perfect: true) } == [2, 3, 4, 5, 5, 5])
-        #expect(model.recordKick(perfect: false) == 1)
-        #expect(model.recordKick(perfect: true) == 2)
-        #expect(model.score == 27)
-        #expect(model.coinsThisRun == 8, "one coin per kick, whatever the combo")
+        for (kick, perfect) in [true, true, true, false, true].enumerated() {
+            model.recordKick(perfect: perfect)
+            #expect(model.score == kick + 1 && model.coinsThisRun == kick + 1)
+            #expect(model.lastKickWasPerfect == perfect)
+        }
     }
 
     @Test func resetClearsTheRun() {
         let model = GameModel()
-        _ = model.recordKick(perfect: true)
+        model.recordKick(perfect: true)
         model.usedContinue = true
         model.countdown = 2
         model.resetRun()
         #expect(model.score == 0 && model.coinsThisRun == 0 && !model.usedContinue && model.countdown == nil)
         #expect(model.phase == .ready)
-        #expect(model.recordKick(perfect: true) == 2, "the combo starts over")
+        #expect(!model.lastKickWasPerfect)
     }
 
     @Test func fruitChangesEveryTenPointsAndLoops() {
