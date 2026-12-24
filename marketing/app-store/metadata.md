@@ -180,7 +180,7 @@ Los jugadores son parodias hechas por diversión y no tienen relación con ning�
 
 ## Screenshots
 
-`screenshots/<language>/1-start.png` to `5-gameover.png`, 1320 x 2868 (iPhone 6.9"). App Store Connect
+`screenshots/<language>/1-kick.png` to `5-gameover.png`, 1320 x 2868 (iPhone 6.9"). App Store Connect
 scales them down for smaller iPhones. To redo them:
 
 1. Build Debug for the simulator.

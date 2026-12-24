@@ -283,7 +283,7 @@ struct StartViewNew: View {
             if ProcessInfo.processInfo.arguments.contains("-autoplay") { playing = true }
             if ProcessInfo.processInfo.arguments.contains("-renderIcon") { IconArt.export() }
             switch ScreenshotMode.scene {
-            case "gameplay", "fruit", "gameover", "pause", "ready": playing = true
+            case "kick", "gameplay", "fruit", "gameover", "pause", "ready": playing = true
             case "players", "toast": showPlayers = true
             default: break
             }

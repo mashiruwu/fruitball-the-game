@@ -150,7 +150,7 @@ struct Theme {
     let top: Color, bottom: Color, left: Color, right: Color
     var title = Color.white
     static let shots: [(name: String, theme: Theme)] = [
-        ("start", Theme(top: .sky, bottom: .skyLight, left: .hex(0xBEE8B0), right: .hex(0xFFE08A))),
+        ("kick", Theme(top: .sky, bottom: .skyLight, left: .hex(0xBEE8B0), right: .hex(0xFFE08A))),
         ("gameplay", Theme(top: .brand, bottom: .hex(0xFFA866), left: .hex(0xFFD93D), right: .hex(0xFFC4A0))),
         ("players", Theme(top: .hex(0x4D96FF), bottom: .hex(0x9CC6FF), left: .hex(0xC77DFF), right: .hex(0xFFE08A))),
         ("fruit", Theme(top: .grass, bottom: .hex(0x9EDC8C), left: .hex(0xFFE14D), right: .hex(0xFF9F8A))),

@@ -905,6 +905,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-slowmo") { speed = 0.15; physicsWorld.speed = 0.15 }
         switch ScreenshotMode.scene {
+        case "kick": stageGameplayShot(score: 13, perfect: false, climb: 150, announcesFruit: false)
         case "gameplay": stageGameplayShot(score: 74, perfect: true)
         case "fruit": stageGameplayShot(score: 80, perfect: false)
         case "pause": stageGameplayShot(score: 74, perfect: false); setPaused(true)
@@ -1233,20 +1234,20 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
     /// Mid-kick at a high score: the boot just struck the fruit, juice flies, and either
     /// PERFECT! pops or the new fruit's name is announced.
-    private func stageGameplayShot(score: Int, perfect: Bool) {
+    private func stageGameplayShot(score: Int, perfect: Bool, climb: CGFloat = 30, announcesFruit: Bool = true) {
         model.score = score
-        model.coinsThisRun = score - 4
+        model.coinsThisRun = score
         applyFruit(FruitKind.forScore(model.score), keepMotion: false)
         model.phase = .playing
         physicsWorld.speed = 0
         leg.zRotation = 1.45
         let boot = convert(LegArt.bootTop, from: leg)
-        fruitNode.position = CGPoint(x: boot.x + 4, y: boot.y + fruitNode.size.height * 0.5 + 30)
+        fruitNode.position = CGPoint(x: boot.x + 4, y: boot.y + fruitNode.size.height * 0.5 + climb)
         fruitNode.zRotation = -0.25
         frozen = true
         if perfect {
             popText(String(localized: "PERFECT!"), color: JFColor.perfect, at: fruitNode.position)
-        } else {
+        } else if announcesFruit {
             popText(model.fruit.name, color: .white, at: CGPoint(x: size.width / 2, y: size.height * 0.55), big: true)
         }
         juice(at: boot, color: model.fruit.juice, count: 10)
@@ -1256,7 +1257,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     /// The run just ended on a new best score.
     private func stageGameOverShot() {
         model.score = 128
-        model.coinsThisRun = 120
+        model.coinsThisRun = model.score
         applyFruit(FruitKind.forScore(model.score), keepMotion: false)
         model.phase = .playing
         fruitNode.isHidden = true

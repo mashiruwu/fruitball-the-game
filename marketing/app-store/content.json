@@ -2,34 +2,34 @@
   "en": {
     "locale": "en_US",
     "headlines": {
-      "start": ["Keep the fruit", "in the air!"],
+      "kick": ["Keep the fruit", "in the air!"],
       "gameplay": ["Time your kick,", "score a PERFECT"],
       "players": ["Unlock 12", "funny players"],
       "fruit": ["A new fruit", "every 10 points"],
       "gameover": ["Beat your best,", "climb the ranking"]
     },
-    "chips": { "perfect": "PERFECT!", "newBest": "NEW BEST!", "coins": "+120" }
+    "chips": { "perfect": "PERFECT!", "newBest": "NEW BEST!", "coins": "+128" }
   },
   "pt-BR": {
     "locale": "pt_BR",
     "headlines": {
-      "start": ["Não deixe a fruta", "cair no chão!"],
+      "kick": ["Não deixe a fruta", "cair no chão!"],
       "gameplay": ["Acerte o chute,", "faça um PERFEITO"],
       "players": ["Libere 12 craques", "divertidos"],
       "fruit": ["Uma fruta nova", "a cada 10 pontos"],
       "gameover": ["Bata seu recorde,", "suba no ranking"]
     },
-    "chips": { "perfect": "PERFEITO!", "newBest": "NOVO RECORDE!", "coins": "+120" }
+    "chips": { "perfect": "PERFEITO!", "newBest": "NOVO RECORDE!", "coins": "+128" }
   },
   "es": {
     "locale": "es_ES",
     "headlines": {
-      "start": ["¡Que la fruta", "no toque el suelo!"],
+      "kick": ["¡Que la fruta", "no toque el suelo!"],
       "gameplay": ["Acierta el toque,", "logra un PERFECTO"],
       "players": ["Desbloquea 12", "cracks divertidos"],
       "fruit": ["Una fruta nueva", "cada 10 puntos"],
       "gameover": ["Supera tu récord,", "sube en el ranking"]
     },
-    "chips": { "perfect": "¡PERFECTO!", "newBest": "¡NUEVO RÉCORD!", "coins": "+120" }
+    "chips": { "perfect": "¡PERFECTO!", "newBest": "¡NUEVO RÉCORD!", "coins": "+128" }
   }
 }
