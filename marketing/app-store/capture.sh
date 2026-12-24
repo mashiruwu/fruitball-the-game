@@ -1,9 +1,9 @@
 #!/bin/bash
 # Photographs the game for the App Store, one staged scene at a time, in each language.
-# Usage: capture.sh <simulator-udid> <app-path> <out-dir> [en,pt-BR,es] [start,gameplay,players,fruit,gameover]
+# Usage: capture.sh <simulator-udid> <app-path> <out-dir> [en,pt-BR,es] [kick,gameplay,players,fruit,gameover]
 # Needs a Debug build: the -screenshotScene launch argument only exists there (it also turns ads off).
 set -euo pipefail
-sim="$1"; app="$2"; out="$3"; langs="${4:-en,pt-BR,es}"; shots="${5:-start,gameplay,players,fruit,gameover}"
+sim="$1"; app="$2"; out="$3"; langs="${4:-en,pt-BR,es}"; shots="${5:-kick,gameplay,players,fruit,gameover}"
 bundle=com.candidohdiego.fruitball
 xcrun simctl boot "$sim" 2>/dev/null || true
 xcrun simctl bootstatus "$sim" -b >/dev/null
@@ -38,7 +38,7 @@ for lang in "${list[@]}"; do
   locale=$(echo "$lang" | sed 's/-/_/'); [ "$lang" = en ] && locale=en_US; [ "$lang" = es ] && locale=es_ES
   for shot in "${scenes[@]}"; do
     case "$shot" in
-      start)    extra=(-highscore 97 -selectedSkin dentinho) ;;
+      kick)     extra=(-highscore 97 -selectedSkin rookie) ;;
       gameplay) extra=(-highscore 97 -selectedSkin dentinho) ;;
       players)  extra=(-highscore 97 -selectedSkin dentinho) ;;
       fruit)    extra=(-highscore 97 -selectedSkin rolando) ;;

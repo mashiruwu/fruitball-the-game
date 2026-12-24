@@ -58,7 +58,7 @@ struct jugglingfruitsApp: App {
 
 // MARK: - Screenshot mode (DEBUG only)
 
-/// Deterministic scenes for the App Store pictures: `-screenshotScene start|gameplay|players|fruit|gameover`,
+/// Deterministic scenes for the App Store pictures: `-screenshotScene start|kick|gameplay|players|fruit|gameover`,
 /// plus `pause`, `ready` and `toast` for checking those overlays without tapping.
 /// Coins, best score and players come from launch arguments too (`-coins 1240 -highscore 97 ...`),
 /// which UserDefaults reads before the app's own values. Ads and prompts stay off in this mode.
