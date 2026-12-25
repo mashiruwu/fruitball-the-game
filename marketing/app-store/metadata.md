@@ -59,7 +59,7 @@ Climb the Game Center ranking and show who has the best touch.
 • One-tap controls, easy to learn, hard to master
 • Short runs, perfect for a quick break
 • Sound effects that respect the silent switch
-• Free to play, with ads
+• Free to play
 
 The players are parodies made for fun and are not affiliated with any real player, club or league.
 ```
@@ -116,7 +116,7 @@ Suba no ranking do Game Center e mostre quem tem o melhor toque de bola.
 • Controle com um toque, fácil de aprender e difícil de dominar
 • Partidas curtas, perfeitas para uma pausa rápida
 • Efeitos sonoros que respeitam o modo silencioso
-• Grátis, com anúncios
+• Grátis para jogar
 
 Os jogadores são paródias feitas por diversão e não têm vínculo com nenhum jogador, clube ou liga reais.
 ```
@@ -173,7 +173,7 @@ Sube en la clasificación de Game Center y demuestra quién tiene el mejor toque
 • Controles de un solo toque, fáciles de aprender y difíciles de dominar
 • Partidas cortas, ideales para un descanso
 • Efectos de sonido que respetan el modo silencio
-• Gratis, con anuncios
+• Gratis para jugar
 
 Los jugadores son parodias hechas por diversión y no tienen relación con ningún jugador, club o liga reales.
 ```

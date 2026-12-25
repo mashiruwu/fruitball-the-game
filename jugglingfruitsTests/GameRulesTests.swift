@@ -15,10 +15,9 @@ import Testing
     @Test func resetClearsTheRun() {
         let model = GameModel()
         model.recordKick(perfect: true)
-        model.usedContinue = true
         model.countdown = 2
         model.resetRun()
-        #expect(model.score == 0 && model.coinsThisRun == 0 && !model.usedContinue && model.countdown == nil)
+        #expect(model.score == 0 && model.coinsThisRun == 0 && model.countdown == nil)
         #expect(model.phase == .ready)
         #expect(!model.lastKickWasPerfect)
     }

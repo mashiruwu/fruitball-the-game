@@ -11,11 +11,9 @@ import SwiftUI
 struct GameOverView: View {
     @ObservedObject var model: GameModel
     let onPlayAgain: () -> Void
-    let onContinue: () -> Void
     let onPlayers: () -> Void
     let onHome: () -> Void
 
-    @ObservedObject private var adMobManager = AdMobManager.shared
     @ObservedObject private var store = SkinStore.shared
     @State private var appeared = false
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -49,7 +47,6 @@ struct GameOverView: View {
             if model.coinsThisRun > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { SFX.shared.play(.coin, volume: 0.7) }
             }
-            adMobManager.countGameOver()
         }
     }
 
@@ -137,14 +134,6 @@ struct GameOverView: View {
                 }
 
                 VStack(spacing: 10) {
-                    if !model.usedContinue && adMobManager.rewardedAdIsReady {
-                        Button {
-                            adMobManager.showRewardedContinue { onContinue() }
-                        } label: {
-                            Label("Continue (watch ad)", systemImage: "play.rectangle.fill")
-                        }
-                        .buttonStyle(JFButtonStyle(color: JF.grass))
-                    }
                     Button(action: onPlayAgain) {
                         Label("Play again", systemImage: "arrow.counterclockwise")
                     }
