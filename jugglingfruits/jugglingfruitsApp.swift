@@ -8,8 +8,6 @@
 import SwiftUI
 import UIKit
 import AVFAudio
-import AppTrackingTransparency
-import GoogleMobileAds
 
 class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(
@@ -38,21 +36,9 @@ struct jugglingfruitsApp: App {
     var body: some Scene {
         WindowGroup {
             StartViewNew().onChange(of: scenePhase) { newValue in
-                if newValue == .active {
-                    SFX.shared.resume()
-                    // Screenshot mode shows no ads and no permission prompts.
-                    guard !ScreenshotMode.isOn else { return }
-                    // Consent form first, then the tracking prompt, then ads.
-                    AdMobManager.shared.startWhenReady(beforeStarting: requestDataPermission)
-                }
+                if newValue == .active { SFX.shared.resume() }
             }
         }
-    }
-    
-    /// App Tracking Transparency, asked after the consent form and before ads start.
-    /// The answer is read by the Mobile Ads SDK itself.
-    func requestDataPermission(completion: @escaping () -> Void) {
-        ATTrackingManager.requestTrackingAuthorization { _ in completion() }
     }
 }
 
@@ -61,7 +47,7 @@ struct jugglingfruitsApp: App {
 /// Deterministic scenes for the App Store pictures: `-screenshotScene start|kick|gameplay|players|fruit|gameover`,
 /// plus `pause`, `ready` and `toast` for checking those overlays without tapping.
 /// Coins, best score and players come from launch arguments too (`-coins 1240 -highscore 97 ...`),
-/// which UserDefaults reads before the app's own values. Ads and prompts stay off in this mode.
+/// which UserDefaults reads before the app's own values.
 enum ScreenshotMode {
     #if DEBUG
     static let scene: String? = UserDefaults.standard.string(forKey: "screenshotScene")

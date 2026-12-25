@@ -181,7 +181,6 @@ struct FieldBackground: View {
 
 struct StartViewNew: View {
     private let gameService = GameService.shared
-    @ObservedObject private var ads = AdMobManager.shared
     @ObservedObject private var store = SkinStore.shared
     @State private var playing = false
     @State private var showPlayers = false
@@ -214,20 +213,6 @@ struct StartViewNew: View {
                     .accessibilityValue(Text(verbatim: "\(missions.doneCount)/\(missions.missions.count)"))
                     .accessibilityAddTraits(.isButton)
                     Spacer(minLength: 0)
-                    if ads.privacyOptionsRequired {
-                        Button { ads.presentPrivacyOptions() } label: {
-                            Image(systemName: "hand.raised.fill")
-                                .font(.system(size: 16, weight: .black))
-                                .foregroundStyle(JF.ink)
-                                .frame(width: 40, height: 40)
-                                .background(.white, in: Circle())
-                                .jfShadow()
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Privacy settings"))
-                    }
                     SoundToggle()
                     JFChip(coin: true, text: "\(store.coins)")
                         .accessibilityElement(children: .ignore)
@@ -256,11 +241,7 @@ struct StartViewNew: View {
                     }
                 }
                 .padding(.horizontal, 28)
-
-                BannerAdView(width: 320)
-                    .frame(width: 320, height: 50)
-                    .padding(.top, 14)
-                    .padding(.bottom, 4)
+                .padding(.bottom, 36)
             }
         }
         .fullScreenCover(isPresented: $playing, onDismiss: {

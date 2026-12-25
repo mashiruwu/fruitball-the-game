@@ -70,8 +70,18 @@ final class GameService {
 
     private func present(_ vc: UIViewController) {
         Task { @MainActor in
-            guard vc.presentingViewController == nil, let top = AdMobManager.shared.rootViewController else { return }
+            guard vc.presentingViewController == nil, let top = topViewController else { return }
             top.present(vc, animated: true)
         }
+    }
+
+    @MainActor private var topViewController: UIViewController? {
+        var top = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first { $0.isKeyWindow }?
+            .rootViewController
+        while let presented = top?.presentedViewController, !presented.isBeingDismissed { top = presented }
+        return top
     }
 }

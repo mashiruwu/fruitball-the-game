@@ -51,12 +51,7 @@ struct GameSceneView: View {
 
             if model.phase == .over {
                 GameOverView(model: model,
-                             onPlayAgain: {
-                                 // A natural break: the next run waits for a tap, so nothing is missed under an ad.
-                                 AdMobManager.shared.showInterstitialIfDue()
-                                 scene?.restart()
-                             },
-                             onContinue: { scene?.continueRun() },
+                             onPlayAgain: { scene?.restart() },
                              onPlayers: { showPlayers = true },
                              onHome: onHome)
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
@@ -81,8 +76,7 @@ struct GameSceneView: View {
             guard !ScreenshotMode.isOn else { return }
             switch phase {
             case .playing where model.score == 0: missions.runStarted()
-            // A rewarded continue ends the same run twice; count the run once.
-            case .over where !model.usedContinue: missions.runEnded()
+            case .over: missions.runEnded()
             default: break
             }
         }
@@ -110,14 +104,6 @@ struct GameSceneView: View {
 
     private var hud: some View {
         VStack(spacing: 0) {
-            // No banner while the fruit is in the air: the whole screen is the kick button there,
-            // and an ad under fast taps invites accidental clicks.
-            BannerAdView(width: 320)
-                .frame(width: 320, height: 50)
-                .padding(.top, 4)
-                .opacity(model.phase == .ready ? 1 : 0)
-                .allowsHitTesting(model.phase == .ready)
-                .accessibilityHidden(model.phase != .ready)
             HStack {
                 Button {
                     scene?.setPaused(true)
@@ -139,7 +125,7 @@ struct GameSceneView: View {
                     .accessibilityLabel(Text("Best score: \(max(model.best, model.score))"))
             }
             .padding(.horizontal, 20)
-            .padding(.top, 8)
+            .padding(.top, 62)
 
             Text(verbatim: "\(model.score)")
                 .font(.system(size: 96, weight: .black, design: .rounded))
@@ -163,7 +149,7 @@ struct GameSceneView: View {
                 VStack(spacing: 6) {
                     Image(systemName: "hand.tap.fill")
                         .font(.system(size: 30, weight: .bold))
-                    Text(model.score == 0 ? "Tap anywhere to kick!" : "Tap to keep going!")
+                    Text("Tap anywhere to kick!")
                         .jfFont(20, .black)
                         .multilineTextAlignment(.center)
                 }

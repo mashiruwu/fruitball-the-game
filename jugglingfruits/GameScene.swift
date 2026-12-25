@@ -791,8 +791,7 @@ final class GameModel: ObservableObject {
     /// 3, 2, 1 after Resume, so the fruit never drops the instant the pause closes.
     @Published var countdown: Int?
     @Published var fruit: FruitKind = .orange
-    @Published var usedContinue = false
-    /// Coins of this run already added to the wallet (a rewarded continue ends the run twice).
+    /// Coins of this run already added to the wallet (so a run never pays twice).
     private var coinsBanked = 0
     /// Set before `score` changes, so whoever watches the score knows how the kick was.
     private(set) var lastKickWasPerfect = false
@@ -826,7 +825,6 @@ final class GameModel: ObservableObject {
         coinsThisRun = 0
         coinsBanked = 0
         isNewBest = false
-        usedContinue = false
         fruit = .orange
         countdown = nil
         phase = .ready
@@ -896,7 +894,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         buildLeg()
         fruitNode.zPosition = 1
         addChild(fruitNode)
-        resetForReady(keepScore: false)
+        resetForReady()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-slowmo") { speed = 0.15; physicsWorld.speed = 0.15 }
         switch ScreenshotMode.scene {
@@ -992,8 +990,8 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     // MARK: Flow
 
     /// The fruit hangs where 2.1 put it until the first tap.
-    private func resetForReady(keepScore: Bool) {
-        if !keepScore { model.resetRun() } else { model.phase = .ready }
+    private func resetForReady() {
+        model.resetRun()
         touch = false
         heightInTouch = 0
         bootTouch = false
@@ -1019,13 +1017,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             skin = SkinStore.shared.selected
             buildLeg()
         }
-        resetForReady(keepScore: false)
-    }
-
-    /// After a rewarded ad: same score, fruit back at the start.
-    func continueRun() {
-        model.usedContinue = true
-        resetForReady(keepScore: true)
+        resetForReady()
     }
 
     /// The game is stopped: paused or counting down. SpriteKit clears `isPaused` by itself when the

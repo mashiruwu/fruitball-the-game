@@ -495,22 +495,6 @@
         }
       }
     },
-    "Continue (watch ad)": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continuar (assistir anúncio)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continuar (ver anuncio)"
-          }
-        }
-      }
-    },
     "Every kick earns a coin. Spend them on new players.": {
       "localizations": {
         "pt-BR": {
@@ -1111,22 +1095,6 @@
         }
       }
     },
-    "Tap to keep going!": {
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toque para continuar!"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¡Toca para seguir!"
-          }
-        }
-      }
-    },
     "Unlock %@ now": {
       "localizations": {
         "pt-BR": {
@@ -1261,23 +1229,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Privacy settings": {
-      "comment": "Button that reopens the ad consent form",
-      "localizations": {
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurações de privacidade"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajustes de privacidad"
           }
         }
       }
